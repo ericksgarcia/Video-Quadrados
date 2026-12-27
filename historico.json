@@ -603,5 +603,131 @@
     "seed": 46068,
     "winner": "verde",
     "arquivo": "videos/20261227-1756-gen-13.mp4"
+  },
+  {
+    "data": "2026-12-27T18:10:20.223Z",
+    "category": "cores",
+    "level": "espelho",
+    "teams": [
+      "vermelho",
+      "verde",
+      "amarelo",
+      "azul"
+    ],
+    "crests": [
+      "lyon",
+      "arsenal",
+      "dortmund",
+      "marseille"
+    ],
+    "theme": "concreto",
+    "seed": 310321,
+    "winner": "amarelo",
+    "arquivo": "videos/20261227-1805-espelho.mp4"
+  },
+  {
+    "data": "2026-12-27T18:14:36.022Z",
+    "category": "cores",
+    "level": "lilas",
+    "teams": [
+      "amarelo",
+      "azul",
+      "vermelho",
+      "verde"
+    ],
+    "crests": [
+      "chelsea",
+      "barcelona",
+      "real-madrid",
+      "marseille"
+    ],
+    "theme": "concreto",
+    "seed": 786642,
+    "winner": "vermelho",
+    "arquivo": "videos/20261227-1810-lilas.mp4"
+  },
+  {
+    "data": "2026-12-27T18:19:41.685Z",
+    "category": "cores",
+    "level": "atalho",
+    "teams": [
+      "azul",
+      "verde",
+      "amarelo",
+      "vermelho"
+    ],
+    "crests": [
+      "roma",
+      "psg",
+      "man-city",
+      "dortmund"
+    ],
+    "theme": "concreto",
+    "seed": 204675,
+    "winner": "amarelo",
+    "arquivo": "videos/20261227-1814-atalho.mp4"
+  },
+  {
+    "data": "2026-12-27T18:24:28.467Z",
+    "category": "cores",
+    "level": "escadaria",
+    "teams": [
+      "vermelho",
+      "verde",
+      "azul",
+      "amarelo"
+    ],
+    "crests": [
+      "atletico-madrid",
+      "real-madrid",
+      "inter",
+      "juventus"
+    ],
+    "theme": "concreto",
+    "seed": 461888,
+    "winner": "verde",
+    "arquivo": "videos/20261227-1820-escadaria.mp4"
+  },
+  {
+    "data": "2026-12-27T18:30:01.069Z",
+    "category": "cores",
+    "level": "catraca",
+    "teams": [
+      "verde",
+      "vermelho",
+      "azul",
+      "amarelo"
+    ],
+    "crests": [
+      "real-madrid",
+      "atletico-madrid",
+      "lyon",
+      "man-city"
+    ],
+    "theme": "concreto",
+    "seed": 327557,
+    "winner": "vermelho",
+    "arquivo": "videos/20261227-1824-catraca.mp4"
+  },
+  {
+    "data": "2026-12-27T18:34:33.956Z",
+    "category": "cores",
+    "level": "escada",
+    "teams": [
+      "vermelho",
+      "azul",
+      "amarelo",
+      "verde"
+    ],
+    "crests": [
+      "liverpool",
+      "dortmund",
+      "chelsea",
+      "juventus"
+    ],
+    "theme": "concreto",
+    "seed": 554547,
+    "winner": "amarelo",
+    "arquivo": "videos/20261227-1830-escada.mp4"
   }
 ]
