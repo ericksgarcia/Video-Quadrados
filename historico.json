@@ -141,5 +141,26 @@
     "seed": 264135,
     "winner": "vermelho",
     "arquivo": "videos/20261227-1548-gen-57.mp4"
+  },
+  {
+    "data": "2026-12-27T16:11:09.612Z",
+    "category": "cores",
+    "level": "pocos",
+    "teams": [
+      "amarelo",
+      "verde",
+      "vermelho",
+      "azul"
+    ],
+    "crests": [
+      "tottenham",
+      "bayern",
+      "real-madrid",
+      "marseille"
+    ],
+    "theme": "concreto",
+    "seed": 190957,
+    "winner": "amarelo",
+    "arquivo": "videos/20261227-1605-pocos.mp4"
   }
 ]
