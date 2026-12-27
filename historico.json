@@ -372,5 +372,110 @@
     "seed": 610424,
     "winner": "verde",
     "arquivo": "videos/20261227-1700-gancho.mp4"
+  },
+  {
+    "data": "2026-12-27T17:09:45.627Z",
+    "category": "cores",
+    "level": "mirante",
+    "teams": [
+      "verde",
+      "vermelho",
+      "azul",
+      "amarelo"
+    ],
+    "crests": [
+      "bayern",
+      "tottenham",
+      "marseille",
+      "real-madrid"
+    ],
+    "theme": "concreto",
+    "seed": 552840,
+    "winner": "azul",
+    "arquivo": "videos/20261227-1704-mirante.mp4"
+  },
+  {
+    "data": "2026-12-27T17:15:04.484Z",
+    "category": "cores",
+    "level": "gen-51",
+    "teams": [
+      "vermelho",
+      "azul",
+      "verde",
+      "amarelo"
+    ],
+    "crests": [
+      "roma",
+      "man-city",
+      "lyon",
+      "real-madrid"
+    ],
+    "theme": "concreto",
+    "seed": 267403,
+    "winner": "amarelo",
+    "arquivo": "videos/20261227-1710-gen-51.mp4"
+  },
+  {
+    "data": "2026-12-27T17:20:07.476Z",
+    "category": "cores",
+    "level": "gen-52",
+    "teams": [
+      "azul",
+      "amarelo",
+      "vermelho",
+      "verde"
+    ],
+    "crests": [
+      "man-united",
+      "dortmund",
+      "napoli",
+      "psg"
+    ],
+    "theme": "concreto",
+    "seed": 109047,
+    "winner": "verde",
+    "arquivo": "videos/20261227-1715-gen-52.mp4"
+  },
+  {
+    "data": "2026-12-27T17:24:44.026Z",
+    "category": "cores",
+    "level": "gen-46",
+    "teams": [
+      "amarelo",
+      "azul",
+      "verde",
+      "vermelho"
+    ],
+    "crests": [
+      "napoli",
+      "juventus",
+      "arsenal",
+      "dortmund"
+    ],
+    "theme": "concreto",
+    "seed": 505692,
+    "winner": "vermelho",
+    "arquivo": "videos/20261227-1720-gen-46.mp4"
+  },
+  {
+    "data": "2026-12-27T17:29:39.085Z",
+    "category": "cores",
+    "level": "gen-23",
+    "teams": [
+      "vermelho",
+      "amarelo",
+      "azul",
+      "verde"
+    ],
+    "crests": [
+      "napoli",
+      "real-madrid",
+      "leverkusen",
+      "psg"
+    ],
+    "theme": "concreto",
+    "seed": 343076,
+    "winner": "azul",
+    "arquivo": "videos/20261227-1725-gen-23.mp4"
   }
 ]
