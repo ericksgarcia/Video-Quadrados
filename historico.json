@@ -309,5 +309,68 @@
     "seed": 427941,
     "winner": "azul",
     "arquivo": "videos/20261227-1643-gen-57.mp4"
+  },
+  {
+    "data": "2026-12-27T16:55:05.935Z",
+    "category": "cores",
+    "level": "gen-40",
+    "teams": [
+      "vermelho",
+      "verde",
+      "amarelo",
+      "azul"
+    ],
+    "crests": [
+      "tottenham",
+      "bayern",
+      "marseille",
+      "dortmund"
+    ],
+    "theme": "concreto",
+    "seed": 330916,
+    "winner": "azul",
+    "arquivo": "videos/20261227-1650-gen-40.mp4"
+  },
+  {
+    "data": "2026-12-27T16:59:43.866Z",
+    "category": "cores",
+    "level": "gen-36",
+    "teams": [
+      "azul",
+      "amarelo",
+      "vermelho",
+      "verde"
+    ],
+    "crests": [
+      "psg",
+      "real-madrid",
+      "barcelona",
+      "marseille"
+    ],
+    "theme": "concreto",
+    "seed": 583609,
+    "winner": "verde",
+    "arquivo": "videos/20261227-1655-gen-36.mp4"
+  },
+  {
+    "data": "2026-12-27T17:04:02.544Z",
+    "category": "cores",
+    "level": "gancho",
+    "teams": [
+      "azul",
+      "amarelo",
+      "verde",
+      "vermelho"
+    ],
+    "crests": [
+      "marseille",
+      "dortmund",
+      "liverpool",
+      "psg"
+    ],
+    "theme": "concreto",
+    "seed": 610424,
+    "winner": "verde",
+    "arquivo": "videos/20261227-1700-gancho.mp4"
   }
 ]
