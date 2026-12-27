@@ -159,17 +159,17 @@ cenas.caos = {
 // ============================================================ 4) FLOR INFINITA (loop perfeito)
 cenas.flor = {
   init() {
-    this.T = 32; this.M = 320; this.N = 1050; this.G = Math.PI * (3 - Math.sqrt(5)); this.bg = fundo(325, 55, 8); this.bat = 32 / 53; /* 1,656 Hz (99 bpm) */ const ev = [];
+    this.T = 32; this.M = 150; this.N = 1050; this.G = Math.PI * (3 - Math.sqrt(5)); this.bg = fundo(325, 55, 8); this.bat = 32 / 53; /* 1,656 Hz (99 bpm) */ const ev = [];
     for (let b = 0; b * this.bat < this.T - 0.01; b++) { ev.push({ t: b * this.bat, k: 'pulso', b }); for (const o of [0, 0.25, 0.5, 0.75]) ev.push({ t: (b + o) * this.bat, k: 'arp', b, o: o * 4 }); } this.nb = Math.round(this.T / this.bat); return { frames: this.T * FPS, ev };
   },
-  delta(u) { return 0.0165 * Math.sin(TAU * u) * Math.sin(Math.PI * u) ** 0.5 + 0.006 * Math.sin(TAU * 3 * u); },
+  delta(u) { return 0.0062 * Math.sin(TAU * u) + 0.001 * Math.sin(TAU * 2 * u); },
   draw(f) {
     const u = f / (this.T * FPS), t = u * this.T, { M, N, G } = this; g.drawImage(this.bg, 0, 0); g.save(); g.translate(W / 2, H / 2);
-    const desl = u * M, j0 = Math.floor(desl), de = this.delta(u), rs = respira(t, this.T, 3), comp = -((M * G) % TAU) * u - TAU * u, C = 31; const pb = t / this.bat, fase = pb % 1;
+    const desl = u * M, j0 = Math.floor(desl), de = this.delta(u), rs = respira(t, this.T, 3), comp = -((M * G) % TAU) * u - TAU * u - 480 * de, C = 31; const pb = t / this.bat, fase = pb % 1;
     g.globalCompositeOperation = 'lighter'; g.scale(1 + 0.13 * rs, 1 + 0.13 * rs); glow(0, 0, 420 + 90 * Math.exp(-fase * 4) + 190 * rs, 330 + 360 * u, 0.3 + 0.22 * rs);
     const L = []; for (let i = N; i >= 0; i--) {
       const j = j0 - i, k = desl - j; if (k < 0.02) continue; const r = C * Math.sqrt(k), a = j * G + k * de + comp, x = r * Math.cos(a), y = r * Math.sin(a); if (Math.abs(x) > 580 || Math.abs(y) > 1000) continue;
-      let p = 0; for (let w = 0; w < 3; w++) { const d = r - (fase + w) * 460; p += Math.exp(-(d * d) / 4200) * (1 - w * 0.25); }
+      let p = 0; for (let w = 0; w < 3; w++) { const d = r - (fase + w) * 460; p += 0.62 * Math.exp(-(d * d) / 9000) * Math.min(1, (fase + w) * 3) * (1 - (fase + w) / 3); }
       L.push([x, y, r, cl(p), (3 + 12.5 * sm(r / 700) + 4.5 * cl(p)) * cl(k / 3 + 0.2)]);
     }
     for (const [x, y, r, p, s] of L) glow(x, y, s * (2.2 + 1.6 * p), 190 + r * 0.33 - 360 * u, 0.28 + 0.6 * p);
