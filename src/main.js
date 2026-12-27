@@ -2,8 +2,10 @@ import { Game, SIM_HZ, dramaScore } from './game.js';
 import { LEVELS, getLevel } from './levels.js';
 import { TEAMS, CATEGORIES, CATEGORY_DEFAULTS, PRESETS, teamsIn, resolveTeams, loadTeamImages, attachCrests } from './teams.js';
 import { Renderer, THEMES } from './render.js';
-import { AudioEngine, Music, renderOffline } from './audio.js';
-import { seedFrom } from './rng.js';
+import { planeja } from './diretor.js';
+import { Renderer3D } from './render3d.js';
+import { AudioEngine, Music, musicStyle, renderOffline } from './audio.js';
+import { seedFrom, makeRng } from './rng.js';
 
 const DT = 1 / SIM_HZ;
 const params = new URLSearchParams(location.search);
@@ -69,27 +71,37 @@ if (RENDER_MODE) {
       await loadTeamImages(made.teams);
       await attachCrests(made.teams, cfg.crests);
       try { await document.fonts.ready; } catch { /* ok */ }
-      const renderer = new Renderer(canvas, { title: cfg.title, subtitle: cfg.subtitle, handle: cfg.handle, theme: cfg.theme, cta: cfg.cta, efeitos: cfg.efeitos });
+      const renderer = new (cfg.visual === 'flat' ? Renderer : Renderer3D)(canvas, { title: cfg.title, subtitle: cfg.subtitle, handle: cfg.handle, theme: cfg.theme, cta: cfg.cta, efeitos: cfg.efeitos });
       renderer.attach(made.game);
       made.game.onEvent = (n, p) => renderer.onEvent(n, p);
-      cur = { ...made, renderer, cfg };
+      cur = { ...made, renderer, cfg, n: 0, plan: planeja(makeGame(cfg).game, { fps: cfg.fps || 60, camera: cfg.visual !== 'flat' && cfg.camera !== false }) };
       return { seed: cfg.seed, level: made.level.id, teams: made.teams.map((t) => t.id) };
     },
-    frame(fps = 60) {
-      const steps = Math.round(SIM_HZ / fps);
-      for (let i = 0; i < steps; i++) cur.game.step(DT);
-      cur.renderer.draw(1 / fps);
-      return canvas.toDataURL('image/jpeg', 0.93);
+    // Um quadro do vídeo. O diretor diz a que instante da corrida ele corresponde (câmera lenta) e onde está a câmera; entre dois
+    // passos da física os quadrados são interpolados. O acaso dos efeitos é resemeado por quadro: sai idêntico em qualquer divisão.
+    frame(mode = 'grab') {
+      const { game, renderer, plan } = cur, f = plan.frames[cur.n];
+      if (!f) return null;
+      const dt = f.t - (cur.n ? plan.frames[cur.n - 1].t : 0);
+      cur.n++;
+      Math.random = makeRng(cur.cfg.seed * 7919 + cur.n * 104729);
+      while (game.t < f.t - 1e-7 && !game.done) { cur.prev = game.racers.map((r) => [r.x, r.y]); game.step(DT); }
+      const k = 1 - (game.t - f.t) / DT, real = game.racers.map((r) => [r.x, r.y]);
+      if (cur.prev && k < 1) game.racers.forEach((r, i) => { const [px, py] = cur.prev[i]; if (Math.hypot(r.x - px, r.y - py) < 30) { r.x = px + (r.x - px) * k; r.y = py + (r.y - py) * k; } });
+      renderer.shot = f;
+      if (mode === 'skip') renderer.skip(dt); else renderer.draw(dt);
+      game.racers.forEach((r, i) => { [r.x, r.y] = real[i]; });
+      return mode === 'grab' ? canvas.toDataURL('image/jpeg', 0.95) : null;
     },
-    done() { return cur.game.done; },
-    stats() { return cur.game.stats(); },
+    // Render em paralelo: avança até o quadro 'from'; os últimos 2,9s de corrida são desenhados sem gravar (rastros e partículas)
+    seek(from) { const F = cur.plan.frames, t0 = F[Math.min(from, F.length - 1)].t - 2.9; while (cur.n < from) this.frame(F[cur.n].t < t0 ? 'skip' : 'warm'); },
+    info() { return { frames: cur.plan.frames.length, stats: cur.plan.stats, planos: cur.plan.planos }; },
     async audio() {
-      const wav = await renderOffline(cur.game.events, cur.game.t + 0.5, { music: cur.cfg.music });
+      const wav = await renderOffline(cur.plan.events, cur.plan.duration, { music: cur.cfg.music, seed: cur.cfg.seed });
       let bin = '';
       for (let i = 0; i < wav.length; i += 0x8000) bin += String.fromCharCode.apply(null, wav.subarray(i, i + 0x8000));
       return btoa(bin);
     },
-    bestSeed(cfg, n, start = 1) { return findBestSeed({ ...DEFAULTS, ...cfg }, n, start); },
   };
 } else {
   initApp();
@@ -100,7 +112,7 @@ function initApp() {
   const cfg = loadCfg();
   const $ = (id) => document.getElementById(id);
   const canvas = $('stage');
-  const renderer = new Renderer(canvas, {});
+  const renderer = new (params.get('visual') === 'flat' ? Renderer : Renderer3D)(canvas, {});
   let game = null, audio = null, music = null, running = false, recorder = null;
 
   // ---- preencher controles
@@ -157,7 +169,7 @@ function initApp() {
   }
 
   function ensureAudio() {
-    if (!audio) { audio = AudioEngine.realtime({ music: cfg.music }); music = new Music(audio); }
+    if (!audio) { audio = AudioEngine.realtime({ music: cfg.music }); music = new Music(audio, musicStyle(cfg.seed)); }
     if (audio.ctx.state === 'suspended') audio.ctx.resume();
   }
 

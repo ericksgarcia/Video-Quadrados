@@ -46,7 +46,7 @@ script Playwright (`?render=1`, veja `tools/render.mjs`/`src/main.js`: `__studio
 com `an/inicio.png` e `an/folha.png`: mapa, ordem de quebra, massa, pistões. Ajuste até ficar igual.
 
 **4. Renderizar** (em segundo plano, ~2–4 min): `node tools/render.mjs --level <id> --teams <cores na ordem
-dos índices> --crests sorteio --theme concreto --best 30 --seed <n> --out videos/<id>-concreto.mp4`. Confira com um contact
+dos índices> --crests sorteio --theme concreto --best 160 --seed <n> --out videos/<id>-concreto.mp4`. Confira com um contact
 sheet (`ffmpeg ... fps=1/5 ... tile`) e o final (sem placar, ~0,5s após o 1º chegar).
 
 **5. Entregar.** `SendUserFile` do `.mp4` + legenda de TikTok pronta (sem revelar o vencedor) e um resumo
@@ -441,11 +441,20 @@ iteração. Se ele pedir mudança, atualize esta lista.
   aparece de cima prensando. 1ª etapa nasce no fundo de cada baia e anda 3 unidades; 2ª etapa sobe
   do fundo da sala depois que a barra que solta o último abre; depois segue o caminho longo
   (~1,2 unidade/s); pistão fechado na frente segura a massa. A massa **não entra no atalho da faca**.
+- **Física da massa (27/12/2026, pedido do dono: "melhore a física dessa onda")**: tem **inércia** (acelera aos poucos, vira a curva
+  perdendo um pouco do embalo), arranca até 22% mais rápido quando ficou longe de todos e perde 10% empurrando alguém (`segStep`). Bater
+  na frente em movimento é batida elástica em parede móvel: o quadrado sai **mais rápido** (`kick`, embalo some em ~1s). Encostou em quem não
+  tem saída: a massa **para no contato, sem entrar no quadrado**, e ele **espirra de lado** para o vão mais próximo (`ventAlong`);
+  só é esmagado após 0,6s sem sair do lugar (2,5s no total), ou se uma pilha travar a massa por 1,5s. Escada, Pente e Poços esmagam mais que
+  antes; a busca de corrida descarta essas.
 - **Pistões**: blocos escuros que crescem e recolhem (8s; no pico fecham a passagem por completo e
   seguram a massa). Verticais na Gaiola (pontas dos pilares), horizontais no Cofre. Quem ficar
   prensado sem espaço (massa + pistão) é esmagado, como o azul no vídeo de referência.
-- **Faca permanente** (`knifeKeep`): quem pega elimina **todo mundo** em que encostar. Eliminado
-  mostra um X e some.
+- **Faca de um golpe só (REGRA DO DONO, 27/12/2026)**: quem pega a faca elimina o primeiro em que encostar e **perde a faca**; ela voa e
+  cai num lugar sorteado ainda disponível da fase (piso livre que algum vivo alcança, fora da massa, dos pistões, dos itens e da
+  chegada, longe dos quadrados e, de preferência, à frente da massa). Se a massa cobrir a faca caída, ela pula para outro lugar. Vale para TODAS as
+  fases (`dropKnife`/`updateKnives` em `src/game.js`); o `knifeKeep` das fases antigas não tem mais efeito, e onde este arquivo diz "faca
+  permanente" leia esta regra. Eliminado mostra um X e some.
 - Largada imediata (sem 3-2-1). Quique livre, sem "instinto" (homing/steer 0). Quadrados ~275 px/s.
 - **Quique PERFEITO** (pedido do usuário: "o quadrado muda o curso do nada ao bater"): ao bater em parede/tijolo/chão a
   velocidade só inverte o eixo da batida (ângulo de saída = de entrada), SEM desvio aleatório (`bounceJitter` padrão 0; antes era
@@ -496,7 +505,7 @@ vale o fluxo normal (`tools/render.mjs` → conferir → `publicar.py`). Use qua
   Reprovou: ajusta massa/folga e, se não der, troca de planta (até 50 por seed). Planta repetida (impressão digital em `gerados.json`,
   comparada também com todas as fases de `levels.js`, espelho incluso) é descartada.
 - Render de uma fase gerada: `node tools/render.mjs --level gen-<seed> --teams vermelho,azul,amarelo,verde --crests sorteio --theme
-  concreto --best 30 --out videos/gen-<seed>-concreto.mp4` (o gerador imprime o comando e uma seed boa). As fases salvas entram no
+  concreto --best 160 --out videos/gen-<seed>-concreto.mp4` (o gerador imprime o comando e uma seed boa). As fases salvas entram no
   sorteio do `npm run novo`.
 
 Fases geradas e salvas (uma linha por fase, escrita pelo gerador):
@@ -640,7 +649,45 @@ Opções: `--capa-s 1.2`, `--quando 2026-11-07T11:50` (Brasília), `--agora`. Co
 - Legenda: o `--legenda` aceita um `.txt` ou o próprio texto; sem ele, usa `VIDEO.txt` ao lado do vídeo (o `npm run novo` já
   escreve esse `.txt`). Se faltar vídeo ou legenda, o script para e diz qual.
 
-## Visual (estilo flat, copiado dos 3 vídeos de referência que o usuário mandou)
+## Visual 3D (PADRÃO desde 27/12/2026, pedido do dono: "melhore muito a qualidade visual, efeitos, detalhes... outro nível")
+
+- `src/render3d.js` (`Renderer3D`, herda de `Renderer`): a corrida vira uma maquete. Paredes, tijolos, massa, pistões e quadrados são blocos
+  com altura (`HB`), luz de cima à esquerda, sombra e textura. **O topo de cada bloco fica exatamente onde a física diz**; a face da frente
+  desce abaixo dele. Ordem do desenho: chão → sombras → faces → camada das paredes → topos. O estático é feito uma vez, na resolução final.
+- Luz da arena (LED na borda + refletores do fundo) na cor do líder: branca com todos presos, muda com um pulso a cada ultrapassagem.
+  Massa com chapa de perigo laranja/preta na frente; raios girando atrás do vencedor; contraste de cinema (`soft-light`).
+- Efeitos: estilhaços com altura que quicam, poeira e luz, ondas de impacto, tinta do rastro no chão (some devagar), brilho na chegada,
+  confete na cor do vencedor, parede de saída pulsando em dourado, raios nos itens, fundo de estádio com poeira iluminada.
+- Vale para TODAS as fases. O visual chapado antigo (seção abaixo): `--visual flat`. Continua valendo: sem texto, área segura (com o mapa inteiro),
+  moldura grossa na cor do clube.
+- **Regra técnica**: todo acaso do desenho vem de `makeRng` ou de `Math.random` (resemeado a cada quadro em `main.js`), e efeito nenhum pode
+  durar mais que ~2,8s de corrida (o aquecimento de cada trecho é de 2,9s). Sem isso aparecem emendas no render em paralelo.
+
+## Diretor: zoom e câmera lenta (27/12/2026, pedido do dono: "coloque zoom e câmera lenta em momentos chaves")
+
+- `src/diretor.js` simula a corrida antes e planeja a que instante corresponde cada quadro do vídeo e onde está a câmera. **Não mexe na física.**
+- Momentos: `abertura` (fechada nos escudos, mapa inteiro antes de 1,2s = capa), `saida` (0,3x), `item`, `facada`/`esmagado` (0,22x, até 4),
+  `virada` (ultrapassagem no final, 0,5x), `reta` (zoom leve) e `chegada` (0,26x, zoom 2,1). Cada um tem zoom `z`, velocidade `v`, entrada/saída `in`/`out` e prioridade `p`.
+- Na câmera lenta: holofote, vibração curta no impacto, música abafada, coração batendo na chegada. O vídeo fica ~5–7s mais longo que a corrida.
+- O som usa os tempos já convertidos (`plan.events`). Camadas do cenário em 2x para o close ficar nítido. `--no-camera` desliga tudo.
+
+## Render, nota da corrida e som (27/12/2026)
+
+- **Render em paralelo** (`tools/render.mjs`, `--jobs`): um navegador por núcleo desenha um trecho; o som sai ao mesmo tempo.
+  Cores convertidas para BT.709 (antes saíam alteradas: o azul do Napoli 18,160,215 virava 0,153,211).
+- **REGRA DO DONO (27/12/2026): só aceitar corrida com pelo menos 4 trocas de líder no final** ("final" = os últimos 40% entre a fuga e a
+  chegada; `MIN_VIRADAS_FIM`/`aceita` em `tools/melhor.mjs`). A busca testa lotes de 160; se a fase não der, o `novo` sorteia outra fase e o
+  `render` recusa (vale também para `--seed` à mão; `--forcar` só se o dono pedir). Nunca publicar corrida que não cumpra.
+- **Busca de corrida** (`tools/melhor.mjs`, em paralelo, sem navegador): use `--best 160`. `node tools/melhor.mjs <fase> 160` lista as 5 melhores.
+- **`dramaScore` pensa em retenção**: fuga cedo (`escapeT` = 1º a sair da prisão por uma parede de cor), sem tempo morto (`calm`), trocas de líder (as do fim valem mais), vencedor que veio de trás
+  (`winnerShare`), chegada apertada, ninguém correndo sozinho (`soloT`). Medidas em `trackStory`/`storyStats` (não mexem na física).
+- **Som**: cada seed tem a sua música (5 progressões, 4 arpejos, 118–132 bpm, 7 tons). A música abre quando alguém escapa e cresce na reta
+  final; ronco grave quando a massa chega perto; duas notinhas na troca de líder; acorde cheio na hora da chegada.
+- O `npm run novo` sorteia entre as fases **menos usadas** (`historico.json` + `publicados.json`).
+- **Buffer (visto em 27/12/2026)**: o canal Instagram `disputadostimes` NÃO aparece mais na conta e os posts antigos dão "Post not found".
+  Enquanto o dono não reconectar, o `publicar.py` para com erro (é o certo: não postar em outro canal).
+
+## Visual chapado (antigo, `--visual flat`; copiado dos 3 vídeos de referência que o usuário mandou)
 
 - **Paleta Concreto (escolhida pelo usuário)**: fundo/paredes cinza `#5b636c` (paredes = fundo,
   não são desenhadas), corredores brancos `#f1efe9` com contorno escuro fino (~3,5px), massa
@@ -656,7 +703,7 @@ Opções: `--capa-s 1.2`, `--quando 2026-11-07T11:50` (Brasília), `--agora`. Co
 - Eliminado fica parado com um X. Faca: lâmina ciano + cabo roxo.
 - Sem HUD: nada de contagem 3-2-1, popups, faixas, chips, cronômetro, tremida ou flash. E agora também SEM título:
   nenhum texto no vídeo, só o mapa (o maior possível na área segura do TikTok).
-- Sem zoom no final. Quando o 1º chega: ~0,5s e o vídeo acaba (sem placar).
+- (só no flat) Sem zoom no final. Quando o 1º chega: ~0,5s e o vídeo acaba (sem placar).
 - **Efeitos visuais discretos** (`src/render.js`, só desenho: não mexem na física, na velocidade nem no estilo chapado). Ligados nas
   fases do gerador (`efeitos: true` na fase) e, em qualquer outra, com `node tools/render.mjs ... --efeitos` (`--sem-efeitos` desliga).
   As cópias aprovadas continuam como estavam. Nada de flash, tremida, brilho, gradiente ou texto. Dois grupos:

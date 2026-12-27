@@ -36,22 +36,22 @@ let BRICK_DARK = '#2e2e2e';    // tijolo comum / da chegada
 const CHECK_DARK = '#16161e', CHECK_LIGHT = '#f4f4f0';
 const PALETTE = ['#d50000', '#265ef3', '#ffd839', '#007d53', '#19b5d1', '#ff8a00', '#8e44ff', '#ff4fa3'];
 
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (t) => t * t * (3 - 2 * t);
 const easeOutBack = (t) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
 
-function hexRgb(hex) {
+export function hexRgb(hex) {
   const h = hex.replace('#', '');
   const n = parseInt(h.length === 3 ? h.split('').map((x) => x + x).join('') : h, 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
-function shade(hex, amt) {
+export function shade(hex, amt) {
   let [r, g, b] = hexRgb(hex);
   const f = amt < 0 ? 0 : 255, p = Math.abs(amt);
   r = Math.round((f - r) * p + r); g = Math.round((f - g) * p + g); b = Math.round((f - b) * p + b);
   return `rgb(${r},${g},${b})`;
 }
-function colorDist(a, b) {
+export function colorDist(a, b) {
   const [r1, g1, b1] = hexRgb(a), [r2, g2, b2] = hexRgb(b);
   return Math.hypot(r1 - r2, g1 - g2, b1 - b2);
 }
@@ -83,7 +83,7 @@ function brickGlyph(g, x, y, s, color) {
 
 // faca das referências: lâmina ciano, cabo roxo com pontinhos
 // martelo (vídeo de referência 25): cabo de madeira + cabeça cinza, chapado com contorno
-function drawHammer(g, x, y, len, ang) {
+export function drawHammer(g, x, y, len, ang) {
   g.save(); g.translate(x, y); g.rotate(ang);
   g.fillStyle = '#d29a3a'; g.strokeStyle = LINE; g.lineWidth = 2.5;
   g.fillRect(-len * 0.06, -len * 0.45, len * 0.12, len * 0.9); g.strokeRect(-len * 0.06, -len * 0.45, len * 0.12, len * 0.9);
@@ -92,11 +92,16 @@ function drawHammer(g, x, y, len, ang) {
   g.restore();
 }
 
-function drawKnife(g, x, y, s, rot = -Math.PI / 4) {
-  g.save(); g.translate(x, y); g.rotate(rot); g.scale(s / 40, s / 40);
+export function drawKnife(g, x, y, s, rot = -Math.PI / 4, off = 0, ink = false) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(s / 40, s / 40); g.translate(0, off);
+  if (ink) { // contorno escuro (visual 3D)
+    g.strokeStyle = '#14171b'; g.lineWidth = 5; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(-4.5, -2); g.lineTo(-4.5, -22); g.quadraticCurveTo(-3, -31, 4.5, -33); g.lineTo(4.5, -2); g.closePath(); g.rect(-7.5, -3, 15, 4.5); g.rect(-4.5, 1.5, 9, 15); g.stroke();
+  }
   g.fillStyle = '#3ad6ec';
   g.beginPath(); g.moveTo(-4.5, -2); g.lineTo(-4.5, -22); g.quadraticCurveTo(-3, -31, 4.5, -33); g.lineTo(4.5, -2); g.closePath(); g.fill();
   g.fillStyle = '#1aa5c4'; g.fillRect(-0.5, -22, 2, 16);
+  if (ink) { g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(-3.4, -21, 1.6, 17); }
   g.fillStyle = '#4b2bd6'; g.fillRect(-7.5, -3, 15, 4.5);
   g.fillStyle = '#5b34e8'; g.fillRect(-4.5, 1.5, 9, 15);
   g.fillStyle = '#c9b8ff'; g.fillRect(-1, 5, 2, 2); g.fillRect(-1, 11, 2, 2);
@@ -194,7 +199,7 @@ export class Renderer {
   // estado dos efeitos "de história": cadeado na saída + chave no dono, coroa no líder, marcas nas paredes, perigo da massa
   setupStory() {
     const game = this.game;
-    this.story = { lock: null, crown: null, cand: null, candT: 0, sweatT: {}, win: null, dustT: 0 };
+    this.story = { lock: null, crown: null, cand: null, candT: 0, win: null, dustT: 0 };
     if (!this.fx) return;
     // parede de saída: a fase do gerador traz 'saida'; nas outras, a parede de cor que encosta no lado da chegada
     let cells = [];
@@ -339,6 +344,9 @@ export class Renderer {
   }
 
   // ------------------------------------------------------------ frame
+  // quadro que não será gravado (render em paralelo): só o relógio anda; marcas/cadeado vêm pelos eventos
+  skip(dt) { this.time += dt; this.particles.length = 0; if (this.story?.lock?.openT != null) this.story.lock.openT += dt; }
+
   draw(dt) {
     const g = this.g, game = this.game;
     this.time += dt;
@@ -530,9 +538,10 @@ export class Renderer {
   drawPickups() {
     const g = this.g;
     for (const p of this.game.pickups) {
+      if (p.fly) { const f = p.fly, k = clamp((this.game.t - f.t0) / f.dur, 0, 1); drawKnife(g, f.x0 + (p.x - f.x0) * k, f.y0 + (p.y - f.y0) * k, 48, k * 14, 8.5); }
       if (!p.active) continue;
       const bob = this.fx ? Math.sin(this.time * 4 + p.x) * 0.12 : 0;
-      if (p.kind === 'knife') drawKnife(g, p.x, p.y, 48, Math.PI / 4 + bob);
+      if (p.kind === 'knife') drawKnife(g, p.x, p.y, 48, Math.PI / 4 + bob, 8.5);
       else if (p.kind === 'hammer') drawHammer(g, p.x, p.y, 50, -Math.PI / 4 + bob);
       else if (p.kind === 'grow') { // quadrado lilás (1 unidade) com quadradinho dentro, como no vídeo
         const h = U * 0.42 * (this.fx ? 1 + Math.sin(this.time * 5) * 0.05 : 1);
@@ -708,16 +717,15 @@ export class Renderer {
           const k = 1 - Math.exp(-dt * 16), ty = own.y - own.size / 2 - 13;
           S.crown.x += (own.x - S.crown.x) * k; S.crown.y += (ty - S.crown.y) * k;
           S.crown.pop *= Math.exp(-dt * 7);
-          drawCrown(g, S.crown.x, S.crown.y - S.crown.pop * 10, 24 * (1 + S.crown.pop * 0.45));
+          drawCrown(g, S.crown.x, S.crown.y - S.crown.pop * 10, (this.crownSize || 24) * (1 + S.crown.pop * 0.45));
         } else S.crown.i = lead.i;
       }
     }
     // perigo: massa a menos de ~1,5 unidade -> gotinhas saindo do quadrado
-    const F = game.flood, DL = F.disp;
+    const F = game.flood, DL = F.disp, tick = Math.floor(this.time / 0.16);
+    if (tick === Math.floor((this.time - dt) / 0.16)) return; // uma gota a cada 0,16s, pelo relógio (igual em qualquer divisão do render)
     for (const r of game.racers) {
       if (r.state !== 'alive') continue;
-      S.sweatT[r.i] = (S.sweatT[r.i] || 0) - dt;
-      if (S.sweatT[r.i] > 0) continue;
       const c0 = Math.floor(r.x / TILE), r0 = Math.floor(r.y / TILE);
       let perto = false;
       for (let dr = -3; dr <= 3 && !perto; dr++) for (let dc = -3; dc <= 3; dc++) {
@@ -725,10 +733,9 @@ export class Renderer {
         if (rr < 0 || cc < 0 || rr >= ROWS || cc >= COLS || Math.abs(dr) + Math.abs(dc) > 4) continue;
         if (DL[rr * COLS + cc] > 0.3) { perto = true; break; }
       }
-      if (!perto) { S.sweatT[r.i] = 0.1; continue; }
-      S.sweatT[r.i] = 0.16;
+      if (!perto) continue;
       const sx = Math.random() < 0.5 ? -1 : 1;
-      this.particles.push({ x: r.x + sx * r.size * 0.45, y: r.y - r.size * 0.45, vx: sx * (60 + Math.random() * 50), vy: -150 - Math.random() * 60, life: 0.38, max: 0.38, size: 5, color: '#7fd0ff', rot: Math.PI / 4, vr: 0 });
+      this.particles.push({ k: 'drop', x: r.x + sx * r.size * 0.45, y: r.y - r.size * 0.45, vx: sx * (60 + Math.random() * 50), vy: -150 - Math.random() * 60, life: 0.38, max: 0.38, size: 5, color: '#7fd0ff', rot: Math.PI / 4, vr: 0 });
     }
   }
 

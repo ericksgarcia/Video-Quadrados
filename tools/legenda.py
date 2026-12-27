@@ -33,7 +33,7 @@ TXT = {
         'presa': 'Everyone starts LOCKED 🔒 — only the one with the KEY 🔑 can set them all free!',
         'juntos': 'They all start together... and the wall is coming 😱',
         'cta': ['Drop your pick in the comments BEFORE the end 👇', 'Comment your club before it finishes! 👇'],
-        'extra': 'Watch till the end 👀',
+        'extra': ['Watch till the end 👀', 'Send this to a friend who picked the wrong club 😂', 'Tag a friend who supports one of these 👇'],
         'follow': 'Follow for a new race every day 🔔',
         'ou': ' or ',
         'tags': ('#soccer #football #premierleague #championsleague #ucl #mls #satisfying #oddlysatisfying #marblerace '
@@ -84,7 +84,7 @@ def legenda(ids, desc, rnd=random, lang=LANG_PADRAO):
         if chave in desc:
             linhas.append(txt)
             break
-    linhas += [rnd.choice(t['cta']), t['extra'], t['follow'], '', t['tags']]
+    linhas += [rnd.choice(t['cta']), rnd.choice(t['extra']) if isinstance(t['extra'], list) else t['extra'], t['follow'], '', t['tags']]
     return '\n'.join(linhas) + '\n'
 
 

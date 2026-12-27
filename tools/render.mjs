@@ -1,7 +1,7 @@
 // Renderiza uma corrida direto para MP4 (1080x1920, 60fps, áudio AAC) — quadro a quadro,
 // sem travadas, independente da velocidade do seu PC.
 //
-//   npm run render -- --level subida --teams br,ar,fr,pt --best 40 --out videos/corrida.mp4
+//   npm run render -- --level subida --teams br,ar,fr,pt --best 160 --out videos/corrida.mp4
 //
 // Opções:
 //   --level <id|n>       fase (gaiola, derby, serpente, arena8 ou 1..4)
@@ -9,7 +9,8 @@
 //   --teams a,b,c,d      ids dos times (veja src/teams.js) — ou --preset "Grandes do Rio"
 //   --count n            quantos competidores (quando não passa --teams)
 //   --seed <n>           seed da corrida (mesma seed = mesma corrida)
-//   --best <n>           testa n seeds e escolhe a mais emocionante (ignora --seed)
+//   --best <n>           testa n seeds (em paralelo) e escolhe a mais emocionante, a partir de --seed (padrão recomendado: 160)
+//   --jobs <n>           quantas janelas desenham ao mesmo tempo (padrão: nº de núcleos)
 //   --theme roxo|agua|lava|acido
 //   --title "..." --subtitle "..." --handle "@canal" --cta "..."
 //   --fps 60             quadros por segundo (30 ou 60)
@@ -17,12 +18,17 @@
 //   --kill               a água elimina quem encosta (padrão: a onda só empurra)
 //   --out arquivo.mp4    saída (padrão: videos/<fase>-<seed>.mp4)
 //   --batch <n>          gera n vídeos com seeds diferentes de uma vez
-//   --efeitos / --sem-efeitos   liga/desliga os efeitos visuais discretos (padrão: ligados só nas fases do gerador)
+//   --forcar             aceita corrida com menos de 4 trocas de líder no final (a regra do dono recusa)
+//   --no-camera          sem zoom nem câmera lenta nos momentos-chave (padrão: ligados no visual 3d)
+//   --visual 3d|flat     3d (padrão): blocos com altura, luz e sombra | flat: o visual chapado antigo
+//   --efeitos / --sem-efeitos (só no flat)   liga/desliga os efeitos visuais discretos (padrão: ligados só nas fases do gerador)
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { startServer } from './serve.mjs';
+import { melhorSeed, simula, aceita, resumo, MIN_VIRADAS_FIM } from './melhor.mjs';
 
 const require = createRequire(import.meta.url);
 let playwright;
@@ -53,47 +59,67 @@ function ffmpeg(argsList, opts = {}) {
 }
 const waitExit = (p) => new Promise((res, rej) => p.on('close', (c) => (c === 0 ? res() : rej(new Error('ffmpeg saiu com código ' + c)))));
 
-async function renderOne(page, cfg, out) {
-  const info = await page.evaluate((c) => window.__studio.setup(c), cfg);
-  console.log(`\n▶ Fase ${info.level} | seed ${info.seed} | times ${info.teams.join(', ')}`);
-  out = out || path.join('videos', `${info.level}-${info.seed}.mp4`);
-  fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
-  const tmpV = out.replace(/\.mp4$/i, '') + '.video.tmp.mp4';
-  const tmpA = out.replace(/\.mp4$/i, '') + '.audio.tmp.wav';
-
-  const enc = ffmpeg(['-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-r', String(fps), '-movflags', '+faststart', tmpV]);
-  let frames = 0;
-  const t0 = Date.now();
-  while (true) {
-    const url = await page.evaluate((f) => window.__studio.frame(f), fps);
-    const buf = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
-    if (!enc.stdin.write(buf)) await new Promise((r) => enc.stdin.once('drain', r));
-    frames++;
-    if (frames % fps === 0) process.stdout.write(`\r  quadros: ${frames} (${(frames / fps).toFixed(0)}s de vídeo, ${((Date.now() - t0) / 1000).toFixed(0)}s gastos)`);
-    if (await page.evaluate(() => window.__studio.done())) break;
-    if (frames > fps * 240) break;
-  }
-  enc.stdin.end();
-  await waitExit(enc);
-  console.log('\n  gerando áudio…');
-  const b64 = await page.evaluate(() => window.__studio.audio());
-  fs.writeFileSync(tmpA, Buffer.from(b64, 'base64'));
-  const mux = ffmpeg(['-i', tmpV, '-i', tmpA, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out]);
-  await waitExit(mux);
-  fs.rmSync(tmpV); fs.rmSync(tmpA);
-  const stats = await page.evaluate(() => window.__studio.stats());
-  console.log(`  ✔ ${out}  (vencedor: ${stats.winner ?? 'ninguém'}, ${stats.eliminated} eliminado(s))`);
-  return out;
-}
-
+// Várias janelas (um processo de navegador cada) desenham trechos diferentes do MESMO vídeo ao mesmo tempo; o som é feito em
+// paralelo por outra. A corrida é determinística e o acaso dos efeitos é semeado por quadro, então as emendas não aparecem.
 const server = await startServer(0);
 const port = server.address().port;
-const browser = await playwright.chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
-const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
-page.on('pageerror', (e) => console.error('Erro na página:', e.message));
-await page.goto(`http://127.0.0.1:${port}/index.html?render=1`);
-await page.waitForFunction(() => window.__studio);
+const browsers = [];
+async function openPage() {
+  const b = await playwright.chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  browsers.push(b);
+  const page = await b.newPage({ viewport: { width: 1080, height: 1920 } });
+  page.on('pageerror', (e) => console.error('Erro na página:', e.message));
+  await page.goto(`http://127.0.0.1:${port}/index.html?render=1`);
+  await page.waitForFunction(() => window.__studio);
+  return page;
+}
+const JOBS = Math.max(1, Number(args.jobs) || Math.min(6, os.availableParallelism?.() ?? os.cpus().length));
+const [audioPage, ...pages] = await Promise.all(Array.from({ length: JOBS + 1 }, openPage));
+
+// JPEG do canvas é BT.601 cheio; o vídeo HD é lido como BT.709: converte e marca (sem isso as cores dos clubes saíam alteradas)
+const COR = ['-vf', 'scale=in_range=full:in_color_matrix=bt601:out_range=tv:out_color_matrix=bt709,format=yuv420p',
+  '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
+
+async function renderOne(cfg, out) {
+  const t0 = Date.now();
+  const info = await audioPage.evaluate((c) => window.__studio.setup(c), cfg);
+  const { frames: total, stats, planos } = await audioPage.evaluate(() => window.__studio.info());
+  console.log(`\n▶ Fase ${info.level} | seed ${info.seed} | times ${info.teams.join(', ')} | ${(total / fps).toFixed(1)}s`);
+  if (planos.length) console.log('  câmera: ' + planos.map((p) => `${p.nome} ${p.em}s`).join(' | '));
+  out = out || path.join('videos', `${info.level}-${info.seed}.mp4`);
+  fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
+  const tmp = fs.mkdtempSync(path.join(path.dirname(path.resolve(out)), '.render-'));
+  try {
+    const wav = path.join(tmp, 'a.wav');
+    const audio = audioPage.evaluate(() => window.__studio.audio()).then((b64) => fs.writeFileSync(wav, Buffer.from(b64, 'base64')));
+    let done = 0, shown = 0;
+    const parts = pages.map((page, w) => (async () => {
+      const from = Math.floor((total * w) / pages.length), to = Math.floor((total * (w + 1)) / pages.length);
+      const file = path.join(tmp, `v${w}.mp4`);
+      if (to <= from) return null;
+      await page.evaluate(([c, n]) => window.__studio.setup(c).then(() => window.__studio.seek(n)), [cfg, from]);
+      const enc = ffmpeg(['-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-', ...COR,
+        '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-r', String(fps), file]);
+      const fim = waitExit(enc);
+      fim.catch(() => {}); enc.stdin.on('error', () => {}); // o erro do ffmpeg aparece no await abaixo
+      for (let n = from; n < to; n++) {
+        const url = await page.evaluate(() => window.__studio.frame());
+        const buf = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
+        if (!enc.stdin.write(buf)) await Promise.race([new Promise((r) => enc.stdin.once('drain', r)), fim]);
+        if (++done - shown >= fps * 5) { shown = done; process.stdout.write(`\r  quadros: ${done}/${total} (${((Date.now() - t0) / 1000).toFixed(0)}s gastos)`); }
+      }
+      enc.stdin.end();
+      await fim;
+      return file;
+    })());
+    const files = (await Promise.all([...parts, audio])).filter(Boolean);
+    const list = path.join(tmp, 'l.txt');
+    fs.writeFileSync(list, files.map((f) => `file '${path.basename(f)}'`).join('\n'));
+    await waitExit(ffmpeg(['-f', 'concat', '-safe', '0', '-i', list, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out]));
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  console.log(`\n  ✔ ${out}  em ${((Date.now() - t0) / 1000).toFixed(0)}s  (vencedor: ${stats.winner ?? 'ninguém'}, ${stats.eliminated} eliminado(s))`);
+  return out;
+}
 
 const { PRESETS, CATEGORY_DEFAULTS } = await import('../src/teams.js');
 const category = args.category || (args.teams ? undefined : 'cores'); // com --teams, a categoria é deduzida dos times
@@ -112,6 +138,8 @@ const base = {
   theme: args.theme, subtitle: args.subtitle, handle: args.handle, cta: args.cta ?? (category ? CATEGORY_DEFAULTS[category].cta : undefined),
   music: args.music !== false,
   floodKills: !!args.kill,
+  fps, camera: args.camera, // --no-camera desliga zoom e câmera lenta
+  visual: args.visual, // '3d' (padrão) ou 'flat' (o visual chapado antigo)
   efeitos: args.efeitos ? true : args['sem-efeitos'] ? false : undefined, // padrão: os da fase (as do gerador vêm com efeitos)
   crests: args.crests ? String(args.crests).split(',') : undefined,
   title: args.crests ? (args.title ?? 'QUAL ESCUDO VENCE?') : (args.title ?? (category ? CATEGORY_DEFAULTS[category].title : undefined)),
@@ -124,13 +152,18 @@ try {
     const cfg = { ...base };
     if (args.best) {
       const start = args.seed ? Number(args.seed) + b * 1000 : 1 + Math.floor(Math.random() * 1e5);
-      const best = await page.evaluate(([c, n, s]) => window.__studio.bestSeed(c, n, s), [cfg, Number(args.best) || 40, start]);
+      const best = await melhorSeed({ level: cfg.level, count: cfg.count, n: Number(args.best) || 160, start, floodKills: cfg.floodKills });
+      if (!best) { console.error(`✖ Fase ${cfg.level}: nenhuma corrida com ${MIN_VIRADAS_FIM}+ trocas de líder no final. Vídeo NÃO gerado; use outra fase ou outra --seed inicial.`); process.exitCode = 3; break; }
       cfg.seed = best.seed;
-      console.log(`Melhor seed: ${best.seed} (score ${best.score.toFixed(1)}, ${best.raceTime.toFixed(0)}s, ${best.eliminated} eliminado(s))`);
-    } else cfg.seed = args.seed ? Number(args.seed) + b : Math.floor(Math.random() * 1e6);
-    await renderOne(page, cfg, batch === 1 ? args.out : undefined);
+      console.log(`Melhor corrida: ${resumo(best)}`);
+    } else {
+      cfg.seed = args.seed ? Number(args.seed) + b : Math.floor(Math.random() * 1e6);
+      const st = simula(cfg.level, cfg.count, cfg.seed, cfg.floodKills); // a regra vale também para seed escolhida à mão
+      if (!aceita(st) && !args.forcar) { console.error(`✖ Seed ${cfg.seed}: ${st.viradasFim} troca(s) de líder no final (mínimo ${MIN_VIRADAS_FIM}). Vídeo NÃO gerado. Use --best 160, ou --forcar para gerar assim mesmo.`); process.exitCode = 3; break; }
+    }
+    await renderOne(cfg, batch === 1 ? args.out : undefined);
   }
 } finally {
-  await browser.close();
+  await Promise.all(browsers.map((b) => b.close()));
   server.close();
 }

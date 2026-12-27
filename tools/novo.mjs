@@ -14,6 +14,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { LEVELS } from '../src/levels.js';
+import { melhorSeed, resumo } from './melhor.mjs';
 import { TEAMS, CLUBS, COLORS, CATEGORY_DEFAULTS, pickCrests } from '../src/teams.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -42,11 +43,23 @@ const hist = fs.existsSync(HIST) ? JSON.parse(fs.readFileSync(HIST, 'utf8')) : [
 const key = (c) => `${c.level}|${(c.category === 'cores' ? [...c.teams] : [...c.teams].sort()).join(',')}|${(c.crests || []).join(',')}`;
 const used = new Set(hist.map(key));
 
+// fase menos usada: conta historico.json + publicados.json (as gen-* são renderizadas sem passar pelo 'novo') e sorteia entre as menos vistas
+const PUBL = path.join(ROOT, 'publicados.json');
+const usos = {};
+for (const h of hist) usos[h.level] = (usos[h.level] || 0) + 1;
+if (fs.existsSync(PUBL)) for (const slug of new Set(JSON.parse(fs.readFileSync(PUBL, 'utf8')).map((p) => p.slug))) {
+  if (hist.some((h) => h.arquivo?.includes(slug))) continue;
+  const id = LEVELS.map((l) => l.id).filter((x) => slug === x || slug.startsWith(x + '-') || slug.endsWith('-' + x)).sort((a, b) => b.length - a.length)[0];
+  if (id) usos[id] = (usos[id] || 0) + 1;
+}
+const fora = new Set(); // fases descartadas nesta rodada
+const menosUsada = (todas) => { const ids = todas.filter((i) => !fora.has(i)); const min = Math.min(...ids.map((i) => usos[i] || 0)); return pick(ids.filter((i) => (usos[i] || 0) === min)); };
+
 function sortear() {
   // padrão: quadrados só de cor (estilo das referências)
   const category = args.category || 'cores';
   // padrão: sorteia SÓ entre as cópias dos vídeos de referência (pedido do usuário; a original 'colunas' fica fora); --level escolhe outra
-  const level = LEVELS.find((l) => l.id === (args.level || pick(['gaiola', 'cofre', 'ponte', 'escada', 'pocos', 'pente', 'pilares', 'meandro', 'portais', 'grade', 'trilha', 'corredor', 'salao', 'teto', 'xadrez', 'portoes', 'bolsao', 'escadaria', 'cortina', 'mirante', 'lilas', 'martelo', 'degraus', 'jaula', 'serra', 'lamina', 'cruz', 'bigorna', 'caracol', 'gancho', 'catraca', 'coroa', 'atalho', 'chamine', 'zigue', 'galeria', 'balcao', 'estufa', 'espelho', 'gen-2', 'gen-3', 'gen-13', 'gen-4', 'gen-21', 'gen-22', 'gen-23', 'gen-24', 'gen-25', 'gen-26', 'gen-27', 'gen-28', 'gen-29', 'gen-30', 'gen-31', 'gen-32', 'gen-33', 'gen-34', 'gen-35', 'gen-36', 'gen-37', 'gen-38', 'gen-39', 'gen-40', 'gen-41', 'gen-42', 'gen-43', 'gen-44', 'gen-45', 'gen-46', 'gen-47', 'gen-48', 'gen-49', 'gen-50', 'gen-51', 'gen-52', 'gen-53', 'gen-54', 'gen-55', 'gen-56', 'gen-57']))) || LEVELS[0];
+  const level = LEVELS.find((l) => l.id === (args.level || menosUsada(['gaiola', 'cofre', 'ponte', 'escada', 'pocos', 'pente', 'pilares', 'meandro', 'portais', 'grade', 'trilha', 'corredor', 'salao', 'teto', 'xadrez', 'portoes', 'bolsao', 'escadaria', 'cortina', 'mirante', 'lilas', 'martelo', 'degraus', 'jaula', 'serra', 'lamina', 'cruz', 'bigorna', 'caracol', 'gancho', 'catraca', 'coroa', 'atalho', 'chamine', 'zigue', 'galeria', 'balcao', 'estufa', 'espelho', 'gen-2', 'gen-3', 'gen-13', 'gen-4', 'gen-21', 'gen-22', 'gen-23', 'gen-24', 'gen-25', 'gen-26', 'gen-27', 'gen-28', 'gen-29', 'gen-30', 'gen-31', 'gen-32', 'gen-33', 'gen-34', 'gen-35', 'gen-36', 'gen-37', 'gen-38', 'gen-39', 'gen-40', 'gen-41', 'gen-42', 'gen-43', 'gen-44', 'gen-45', 'gen-46', 'gen-47', 'gen-48', 'gen-49', 'gen-50', 'gen-51', 'gen-52', 'gen-53', 'gen-54', 'gen-55', 'gen-56', 'gen-57']))) || LEVELS[0];
   const count = Number(args.count) || level.racers || Math.min(level.maxRacers, level.maxRacers >= 8 ? 8 : 4);
   const CORES = count > 4 ? Object.keys(COLORS) : ['vermelho', 'azul', 'amarelo', 'verde'];
   const pool = category === 'cores' ? CORES : category === 'clubes' ? CLUBES_POP : SELECOES_POP;
@@ -58,16 +71,25 @@ function sortear() {
 
 let cfg = sortear();
 for (let i = 0; i < 200 && used.has(key(cfg)) && !args.teams; i++) cfg = sortear();
-const seedStart = 1 + rand(900000);
+// a corrida é escolhida ANTES do render: se a fase não der 4+ trocas de líder no final (regra do dono), sorteia outra fase
+let corrida = null;
+while (!args.dry && !corrida) {
+  console.log(`Procurando corrida na fase ${cfg.levelName}…`);
+  corrida = await melhorSeed({ level: cfg.level, count: cfg.teams.length, n: Number(args.best) || 160, start: 1 + rand(900000), lotes: args.level ? 6 : 2 });
+  if (corrida) { console.log(`Melhor corrida (${corrida.aceitas} aceitas em ${corrida.testadas}): ${resumo(corrida)}`); break; }
+  if (args.level || fora.size > 12) { console.error('Nenhuma corrida cumpriu a regra das trocas de líder. Vídeo NÃO gerado.'); process.exit(3); }
+  fora.add(cfg.level); cfg = sortear();
+  for (let i = 0; i < 200 && used.has(key(cfg)) && !args.teams; i++) cfg = sortear();
+}
 const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '').replace(/^(\d{8})(\d{4})$/, '$1-$2');
 const base = `videos/${stamp}-${cfg.level}`;
 const names = cfg.crests ? cfg.crests.map((id) => CRESTLIB.find((c) => c.id === id)?.name || id) : cfg.teams.map((id) => TEAMS[id]?.name || id);
 
-console.log(`Novo vídeo: fase ${cfg.levelName} | ${cfg.category} | ${names.join(', ')} | água ${cfg.theme}`);
+console.log(`Novo vídeo: fase ${cfg.levelName} | ${cfg.category} | ${names.join(', ')} | tema ${cfg.theme}`);
 if (args.dry) process.exit(0);
 
 const renderArgs = ['tools/render.mjs', '--level', cfg.level, '--teams', cfg.teams.join(','), '--theme', cfg.theme,
-  '--best', String(args.best || 30), '--seed', String(seedStart), '--out', `${base}.mp4`,
+  '--seed', String(corrida.seed), '--out', `${base}.mp4`,
   '--title', cfg.crests ? 'QUAL ESCUDO VENCE?' : CATEGORY_DEFAULTS[cfg.category].title, '--cta', CATEGORY_DEFAULTS[cfg.category].cta];
 if (cfg.crests) renderArgs.push('--crests', cfg.crests.join(','));
 if (args.handle) renderArgs.push('--handle', args.handle);

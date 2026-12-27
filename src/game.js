@@ -38,6 +38,8 @@ export class Game {
     this.speedScale = speed;
     this.floodKills = level.floodKills ?? floodKills; // false = a onda só empurra
     this.leader = null; this.leadChanges = 0; this._leadT = 0;
+    // "história" da corrida (não mexe na física nem no rng): fuga, trocas de líder, perigo — alimenta a nota, o som e a música
+    this.story = { ini: null, escapeT: null, lead: null, cand: null, candT: 0, changes: [], leadT: {}, soloT: 0, danger: 0, last: 0 };
     this.intensity = 0;
     this._countStep = 0;
     this.parse(level.map);
@@ -233,10 +235,12 @@ export class Game {
       this.racerCollisions();
       if (this.flood.solid) for (const r of this.racers) if (r.state === 'alive') this.pushOut(r);
       if (this.flood.solid) this.checkPressure();
+      this.updateKnives();
       for (const r of this.racers) if (r.state === 'alive') this.interact(r, dt);
       this.checkEnd();
-      this.updateIntensity();
       this.trackLeader(dt);
+      this.trackStory();
+      this.updateIntensity();
     } else if (this.phase === 'results') {
       this.updatePistons();
       this.updateFlood(dt);
@@ -371,33 +375,48 @@ export class Game {
       const h = r.size / 2;
       const c0 = Math.floor((r.x - h) / TILE), c1 = Math.floor((r.x + h) / TILE);
       const r0 = Math.floor((r.y - h) / TILE), r1 = Math.floor((r.y + h) / TILE);
-      let px = 0, py = 0;
+      let px = 0, py = 0, vf = 0;
+      const toca = new Map(); // trecho -> quanto entrou no quadrado
       for (let rr = r0; rr <= r1; rr++) for (let cc = c0; cc <= c1; cc++) {
         if (rr < 0 || rr >= ROWS || cc < 0 || cc >= COLS) continue;
         const i = rr * COLS + cc, m = this.massRect(i);
         if (!m) continue;
         if (r.x + h <= m[0] || r.x - h >= m[2] || r.y + h <= m[1] || r.y - h >= m[3]) continue;
         const d = F.ddir[i] < 0 ? 1 : F.ddir[i];
+        vf = Math.max(vf, F.vel?.[i] ?? 0);
+        if (F.seg?.[i]) toca.set(F.seg[i], Math.max(toca.get(F.seg[i]) ?? 0, d === 0 ? m[3] - r.y + h : d === 1 ? r.y + h - m[1] : d === 2 ? m[2] - r.x + h : r.x + h - m[0]));
         if (d === 0) py = Math.max(py, m[3] - (r.y - h) + 0.3);
         else if (d === 1) py = Math.min(py, m[1] - (r.y + h) - 0.3);
         else if (d === 2) px = Math.max(px, m[2] - (r.x - h) + 0.3);
         else px = Math.min(px, m[0] - (r.x + h) - 0.3);
       }
-      if (!px && !py) { r.pinT = null; return; }
+      if (!px && !py) { if (!(this.t - r.pinC < 0.4)) r.pinT = r.pinA = null; return; }
       r.pushedT = this.t;
       const nx = r.x + px, ny = r.y + py;
       if (!this.hitTiles(r, nx, ny, true)) {
         r.x = nx; r.y = ny;
         if (px) r.vx = Math.sign(px) * Math.abs(r.vx);
         if (py) r.vy = Math.sign(py) * Math.abs(r.vy);
+        if (!it) this.kick(r, py > 0 ? 0 : py < 0 ? 1 : px > 0 ? 2 : 3, vf);
       } else if (this.slideAlongPath(r)) {
         // prensado contra a parede: escorrega no sentido do caminho (como no vídeo)
       } else if (!this.squeeze(r)) {
         // sem espaço: a massa segura (pressão) e o quadrado tem 0,6s para quebrar o tijolo em que está
         // encostado; só é esmagado se continuar prensado
-        r.pinT ??= this.t;
+        if (r.pinA == null) { // prensado: espirra para o lado, no sentido da saída, pelo vão entre a massa e a parede
+          r.pinA = r.pinT = this.t; r.pinX = r.x; r.pinY = r.y;
+          const lado = this.ventAlong(r, !!py, Math.sign(px || py)) || Math.sign(py ? r.vx : r.vy) || 1;
+          if (py) { r.vx = 0.93 * lado; r.vy = 0.37 * Math.sign(py); } else { r.vy = 0.93 * lado; r.vx = 0.37 * Math.sign(px); }
+          r.boost = Math.max(r.boost, 0.6);
+        }
+        if (Math.hypot(r.x - r.pinX, r.y - r.pinY) > U * 0.6) { r.pinT = this.t; r.pinX = r.x; r.pinY = r.y; } // está conseguindo sair
+        r.pinT ??= this.t; r.pinC = this.t;
+        if (toca.size) { // a massa encosta, não entra: a frente recua até a borda do quadrado
+          for (const [sg, o] of toca) { sg.p = Math.max(0, sg.p - Math.min(o, TILE * 1.5) / TILE); sg.v = 0; }
+          this.paintTrack();
+        }
         this.massWait = Math.max(this.massWait ?? 0, this.t + 0.12);
-        if (this.t - r.pinT > 0.6) {
+        if (this.t - r.pinT > 0.6 || this.t - r.pinA > 2.5) {
           r.state = 'dead'; r.deathT = this.raceTime;
           this.emit('eliminate', { i: r.i, x: r.x, y: r.y, crushed: true });
         }
@@ -405,6 +424,18 @@ export class Game {
       }
       if (!r.pushedSnd || this.t - r.pushedSnd > 0.25) { r.pushedSnd = this.t; this.emit('push', { i: r.i, x: r.x, y: r.y }); }
     }
+  }
+
+  // prensado contra a parede: para que lado fica o vão mais próximo por onde dá para continuar fugindo da massa?
+  ventAlong(r, vertical, sg) {
+    const livre = [true, true];
+    for (let k = 2; k <= TILE * 16; k += 2) for (const j of [0, 1]) {
+      if (!livre[j]) continue;
+      const lado = j ? 1 : -1, x = r.x + (vertical ? lado * k : 0), y = r.y + (vertical ? 0 : lado * k);
+      if (this.hitTiles(r, x, y, true)) { livre[j] = false; continue; }
+      if (!this.hitTiles(r, x + (vertical ? 0 : sg * TILE * 0.6), y + (vertical ? sg * TILE * 0.6 : 0), true)) return lado;
+    }
+    return 0;
   }
 
   // escorrega no sentido do caminho (eixo dominante da direção para a chegada) até sair da massa
@@ -438,7 +469,15 @@ export class Game {
       const A = rs[a], B = rs[b];
       if (A.pushedT !== this.t && B.pushedT !== this.t) continue;
       const lim = (A.size + B.size) / 2 - 1;
-      if (Math.abs(A.x - B.x) < lim && Math.abs(A.y - B.y) < lim) { this.massWait = this.t + 0.2; return; }
+      if (Math.abs(A.x - B.x) < lim && Math.abs(A.y - B.y) < lim) {
+        this.massWait = this.t + 0.2;
+        if (this.holdA != null && this.t - this.holdA > 1.5) { // a pilha não se desfez: a pressão esmaga quem está encostado na massa
+          const r = A.pushedT === this.t ? A : B;
+          r.state = 'dead'; r.deathT = this.raceTime; this.holdA = null;
+          this.emit('eliminate', { i: r.i, x: r.x, y: r.y, crushed: true });
+        }
+        return;
+      }
     }
   }
 
@@ -632,13 +671,41 @@ export class Game {
     return this.sliceCells(sg, k).some(([r, c]) => this.pistons.length && this.pistonCovers(r, c));
   }
 
+  // A massa tem peso: acelera aos poucos, freia rápido quando algo a segura, corre um pouco mais se ficou para trás
+  // e alivia quando está empurrando alguém. Devolve quanto (em blocos) o trecho anda neste passo.
+  segStep(sg, target, hold, dt) {
+    let alvo = hold ? 0 : target;
+    if (!hold && this.flood.stage2At != null) {
+      const f = Math.min(sg.p, sg.len), mr = (sg.R0 + sg.R1 + 1) / 2, mc = (sg.C0 + sg.C1 + 1) / 2;
+      const fx = (sg.dir === 'left' ? sg.C1 + 1 - f : sg.dir === 'right' ? sg.C0 + f : mc) * TILE, fy = (sg.dir === 'up' ? sg.R1 + 1 - f : sg.dir === 'down' ? sg.R0 + f : mr) * TILE;
+      let perto = Infinity;
+      for (const r of this.racers) if (r.state === 'alive') perto = Math.min(perto, Math.hypot(r.x - fx, r.y - fy) / TILE);
+      if (Number.isFinite(perto)) alvo *= 1 + 0.22 * Math.max(0, Math.min(1, (perto - 7) / 8)); // longe de todo mundo: arranca
+      if (this.racers.some((r) => r.state === 'alive' && r.pushedT != null && this.t - r.pushedT < 0.15)) alvo *= 0.9; // empurrando: sente o peso
+    }
+    const v = sg.v ?? 0, a = alvo > v ? Math.max(2, target * 3) : Math.max(14, target * 10); // blocos/s²
+    sg.v = hold ? 0 : alvo > v ? Math.min(alvo, v + a * dt) : Math.max(alvo, v - a * dt); // bateu em algo que não cede: para no contato
+    return sg.v * dt;
+  }
+
+  // batida elástica numa parede que se move: além de inverter, o quadrado ganha o dobro da velocidade da frente
+  kick(r, d, vf) {
+    if (!(vf > 0)) return;
+    const k = (2 * vf * TILE) / this.speedOf(r), sg = d === 0 || d === 2 ? 1 : -1;
+    if (d < 2) r.vy = sg * (Math.abs(r.vy) + k); else r.vx = sg * (Math.abs(r.vx) + k);
+    const m = Math.hypot(r.vx, r.vy) || 1;
+    r.vx /= m; r.vy /= m; r.squash = 1;
+    r.boost = Math.min(0.7, (1 + r.boost) * m - 1); // o embalo some em ~1s
+    if (!(this.t - r.kickT < 0.2)) { r.kickT = this.t; this.emit('massHit', { i: r.i, x: r.x, y: r.y, d, v: vf }); }
+  }
+
   advanceSeg(sg, d) {
     if (sg.p >= sg.len) return true;
     const np = Math.min(sg.len, sg.p + d);
     const k = Math.floor(np);
     if (np > sg.p && this.sliceBlocked(sg, Math.min(k, sg.len - 1)) && k > Math.floor(sg.p) - (sg.p % 1 === 0 ? 1 : 0)) {
       sg.p = Math.max(sg.p, Math.floor(sg.p)); // pistão fechado na frente: a massa espera
-      if (this.sliceBlocked(sg, Math.floor(sg.p))) return false;
+      if (this.sliceBlocked(sg, Math.floor(sg.p))) { sg.v = 0; return false; }
     }
     sg.p = np;
     return sg.p >= sg.len;
@@ -649,19 +716,31 @@ export class Game {
     const rate = Math.min(F.maxRate, F.rate + F.accel * (rt - F.delay)) * this.speedScale;
     const zr = (F.zoneRate ?? rate) * this.speedScale;
     const hold = this.massWait != null && this.t < this.massWait; // quadrados compactados: espera
-    if (!hold) for (const sg of T.stage1) this.advanceSeg(sg, zr * dt);
+    if (hold) { this.holdA ??= this.t; this.holdB = this.t; }
+    else if (this.holdB != null && this.t - this.holdB > 0.4) this.holdA = this.holdB = null;
+    for (const sg of T.stage1) this.advanceSeg(sg, this.segStep(sg, zr, hold, dt));
     if (F.stage2At == null) {
       if (F.stage2After == null) F.stage2At = F.delay2 ?? F.delay;
       else if (this._ownerBroke?.[F.stage2After] != null) F.stage2At = Math.max(F.delay2 ?? 0, this._ownerBroke[F.stage2After] + (F.stage2Gap ?? 1.5));
     }
-    const spd = (sg) => (sg.speed != null ? sg.speed * this.speedScale : rate) * dt; // trecho pode ter velocidade própria (blocos/s)
-    if (!hold && F.stage2At != null && rt >= F.stage2At && T.cur < T.stage2.length) {
-      if (this.advanceSeg(T.stage2[T.cur], spd(T.stage2[T.cur]))) T.cur++;
-    }
-    if (!hold) for (const ln of T.lanes) if (ln.cur < ln.segs.length && this.advanceSeg(ln.segs[ln.cur], spd(ln.segs[ln.cur]))) ln.cur++;
-    // monta o campo de massa (o mesmo usado na física e no desenho)
-    const lv = F.disp, dir = F.ddir;
-    lv.fill(0); dir.fill(-1);
+    const spd = (sg) => (sg.speed != null ? sg.speed * this.speedScale : rate); // trecho pode ter velocidade própria (blocos/s)
+    const anda = (segs, cur) => { // na curva a massa vira devagar: o trecho seguinte perde um pouco do embalo
+      const sg = segs[cur];
+      if (!this.advanceSeg(sg, this.segStep(sg, spd(sg), hold, dt))) return cur;
+      if (segs[cur + 1]) segs[cur + 1].v = (sg.v ?? 0) * 0.8;
+      return cur + 1;
+    };
+    if (F.stage2At != null && rt >= F.stage2At && T.cur < T.stage2.length) T.cur = anda(T.stage2, T.cur);
+    for (const ln of T.lanes) if (ln.cur < ln.segs.length) ln.cur = anda(ln.segs, ln.cur);
+    F.rate_now = rate;
+    this.paintTrack();
+  }
+
+  // monta o campo de massa (o mesmo usado na física e no desenho)
+  paintTrack() {
+    const F = this.flood, T = this.track, segOf = (F.seg ||= new Array(ROWS * COLS).fill(null));
+    const lv = F.disp, dir = F.ddir, vel = (F.vel ||= new Float32Array(ROWS * COLS));
+    lv.fill(0); dir.fill(-1); vel.fill(0);
     let top = ROWS;
     for (const sg of [...T.stage1, ...T.stage2, ...T.lanes.flatMap((l) => l.segs)]) {
       if (sg.p <= 0) continue;
@@ -673,14 +752,13 @@ export class Game {
           const cell = this.grid[r][c];
           if (cell.k === 'wall' || cell.k === 'brick' || cell.noFlood) continue; // tijolo inteiro / área protegida: a massa não pinta por cima
           const i = r * COLS + c;
-          if (v >= 1 || lv[i] < v) { if (lv[i] < 1) { lv[i] = v; dir[i] = sg.ddir; } }
+          if (v >= 1 || lv[i] < v) { if (lv[i] < 1) { lv[i] = v; dir[i] = sg.ddir; segOf[i] = sg; vel[i] = k >= full - 1 && sg.p < sg.len ? sg.v ?? 0 : 0; } }
           if (r < top) top = r;
         }
       }
     }
     F.level.set(lv);
     F.topRow = top;
-    F.rate_now = rate;
   }
 
   // Para cada célula de corredor: as células da seção transversal (a "largura" do corredor).
@@ -799,7 +877,7 @@ export class Game {
         const m = this.massRect(rr * COLS + cc);
         // só bloqueia massa em que ele ainda não está encostado (senão um espremido nunca mais sai do lugar)
         if (m && x + h > m[0] && x - h < m[2] && y + h > m[1] && y - h < m[3]
-          && !(r.x + h > m[0] && r.x - h < m[2] && r.y + h > m[1] && r.y - h < m[3])) (out ||= []).push({ k: 'mass' });
+          && !(r.x + h > m[0] && r.x - h < m[2] && r.y + h > m[1] && r.y - h < m[3])) (out ||= []).push({ k: 'mass', i: rr * COLS + cc });
       }
     }
     if (!wallsOnly) for (const p of this.pistons) {
@@ -821,10 +899,10 @@ export class Game {
     for (let k = 0; k < n; k++) {
       const nx = r.x + r.vx * step;
       const hx = this.hitTiles(r, nx, r.y);
-      if (hx) { r.vx = -r.vx; bounced = this.onWallHit(r, hx) || bounced || 'wall'; } else r.x = nx;
+      if (hx) { r.vx = -r.vx; this.massBounce(r, hx, true); bounced = this.onWallHit(r, hx) || bounced || 'wall'; } else r.x = nx;
       const ny = r.y + r.vy * step;
       const hy = this.hitTiles(r, r.x, ny);
-      if (hy) { r.vy = -r.vy; bounced = this.onWallHit(r, hy) || bounced || 'wall'; } else r.y = ny;
+      if (hy) { r.vy = -r.vy; this.massBounce(r, hy, false); bounced = this.onWallHit(r, hy) || bounced || 'wall'; } else r.y = ny;
     }
     if (bounced) {
       const sx = Math.sign(r.vx), sy = Math.sign(r.vy);
@@ -838,6 +916,14 @@ export class Game {
         this.emit('bounce', { i: r.i, note: 60 + oct * 12 + deg, x: r.x, y: r.y, pan: (r.x / (COLS * TILE)) * 2 - 1 });
       }
     }
+  }
+
+  massBounce(r, cells, horiz) { // bateu na frente da massa em movimento
+    const F = this.flood;
+    if (!F.vel || cells.some((c) => !c || c.k !== 'mass')) return;
+    let d = -1, vf = 0;
+    for (const c of cells) if (F.vel[c.i] > vf && (F.ddir[c.i] >= 2) === horiz) { vf = F.vel[c.i]; d = F.ddir[c.i]; }
+    if (d >= 0 && (horiz ? r.vx : r.vy) * (d === 0 || d === 2 ? 1 : -1) > 0) this.kick(r, d, vf);
   }
 
   onWallHit(r, cells) {
@@ -969,10 +1055,11 @@ export class Game {
       const sw = A.sword > 0 && !(B.sword > 0) ? [A, B] : B.sword > 0 && !(A.sword > 0) ? [B, A] : null;
       if (kn) {
         const [att, vic] = kn;
-        if (!this.level.knifeKeep) att.knife = false; // knifeKeep: a faca não gasta (igual ao vídeo)
+        att.knife = false; // REGRA DO DONO: matou um, perde a faca, e ela cai em outro lugar da fase
         vic.state = 'dead'; vic.deathT = this.raceTime; vic.killedBy = att.i;
         this.emit('stab', { x, y, by: att.i, victim: vic.i });
         this.emit('eliminate', { i: vic.i, x: vic.x, y: vic.y, by: att.i });
+        if (att.knifePk) { this.dropKnife(att.knifePk, x, y); att.knifePk = null; }
       } else if (sw) {
         const [att, vic] = sw;
         const m = Math.hypot(vic.x - att.x, vic.y - att.y) || 1;
@@ -983,6 +1070,45 @@ export class Game {
         A.sndCd = B.sndCd = 0.06;
         this.emit('clack', { x, y, pan: (x / (COLS * TILE)) * 2 - 1 });
       }
+    }
+  }
+
+  // sorteia um lugar ainda disponível: piso livre (sem parede, tijolo, massa, pistão, item ou chegada) que algum
+  // quadrado vivo alcança, à frente da massa e longe de todos; a faca voa até lá e só vale depois de cair
+  dropKnife(p, x, y) {
+    const vis = new Uint8Array(ROWS * COLS), q = [];
+    const livre = (r, c) => { const k = this.cell(r, c); return !!k && k.k !== 'wall' && k.k !== 'brick' && !this.massRect(r * COLS + c); };
+    for (const r of this.racers) if (r.state === 'alive') { const c = Math.floor(r.x / TILE), rr = Math.floor(r.y / TILE); if (!vis[rr * COLS + c]) { vis[rr * COLS + c] = 1; q.push([rr, c]); } }
+    for (let h = 0; h < q.length; h++) for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const r = q[h][0] + dr, c = q[h][1] + dc;
+      if (livre(r, c) && !vis[r * COLS + c]) { vis[r * COLS + c] = 1; q.push([r, c]); }
+    }
+    const ok = [];
+    for (let r = 1; r < ROWS; r++) for (let c = 1; c < COLS; c++) { // ponto = canto entre 4 blocos livres
+      const quad = [[r - 1, c - 1], [r - 1, c], [r, c - 1], [r, c]];
+      if (!quad.every(([a, b]) => vis[a * COLS + b] && livre(a, b) && this.cell(a, b).k !== 'finish')) continue;
+      const px = c * TILE, py = r * TILE;
+      if (this.pistons.some((s) => { const w = (s.w ?? 2), m = (s.max ?? 4), [x0, y0, x1, y1] = s.dir === 'right' ? [s.c, s.r, s.c + m, s.r + w] : s.dir === 'left' ? [s.c - m, s.r, s.c, s.r + w] : s.dir === 'down' ? [s.c, s.r, s.c + w, s.r + m] : [s.c, s.r - m, s.c + w, s.r]; return c > x0 - 1 && c < x1 + 1 && r > y0 - 1 && r < y1 + 1; })) continue;
+      if ([...this.portals, ...this.pickups.filter((o) => o !== p)].some((o) => Math.hypot(o.x - px, o.y - py) < U * 1.2)) continue;
+      const vivos = this.racers.filter((o) => o.state === 'alive').map((o) => Math.hypot(o.x - px, o.y - py));
+      ok.push({ px, py, perto: Math.min(...vivos), d: this.distAt(px, py) });
+    }
+    p.active = false; p.respawn = Infinity; p.fly = null;
+    if (!ok.length) return; // não sobrou lugar: a faca some
+    const longe = ok.filter((o) => o.perto > U * 1.6), base = longe.length ? longe : ok;
+    // o que está logo à frente da massa seria engolido em seguida: usa os 70% mais adiantados
+    base.sort((a, b) => a.d - b.d || a.py - b.py || a.px - b.px);
+    const o = this.rng.pick(base.slice(0, Math.max(1, Math.ceil(base.length * 0.7))));
+    p.fly = { x0: x, y0: y, t0: this.t, dur: 0.7 }; p.x = o.px; p.y = o.py; p.drop = true;
+    this.emit('knifeDrop', { x, y, x2: p.x, y2: p.y });
+  }
+
+  // a cada passo: faca que está voando pousa; faca caída que a massa cobriu pula para outro lugar
+  updateKnives() {
+    for (const p of this.pickups) {
+      if (p.kind !== 'knife') continue;
+      if (p.fly && this.t - p.fly.t0 >= p.fly.dur) { p.fly = null; p.active = true; this.emit('pickupSpawn', { x: p.x, y: p.y, kind: 'knife' }); }
+      if (p.active && p.drop && this.massRect(Math.floor(p.y / TILE) * COLS + Math.floor(p.x / TILE))) this.dropKnife(p, p.x, p.y);
     }
   }
 
@@ -1052,6 +1178,7 @@ export class Game {
     }
     // power-ups
     for (const p of this.pickups) {
+      if (p.fly) continue; // faca no ar
       if (!p.active) { p.respawn -= dt; if (p.respawn <= 0) { p.active = true; this.emit('pickupSpawn', { x: p.x, y: p.y }); } continue; }
       if (p.kind === 'grow') { // fica no mapa; cada quadrado cresce uma vez só (como no vídeo de referência 24)
         if (!r.grown && Math.abs(r.x - p.x) < (r.size + U * 0.8) / 2 && Math.abs(r.y - p.y) < (r.size + U * 0.8) / 2) {
@@ -1063,7 +1190,7 @@ export class Game {
       if (Math.hypot(r.x - p.x, r.y - p.y) < U * 0.55) {
         p.active = false; p.respawn = p.kind === 'knife' || p.kind === 'hammer' ? Infinity : 12;
         let kind = p.kind;
-        if (kind === 'knife') r.knife = true;
+        if (kind === 'knife') { r.knife = true; r.knifePk = p; }
         if (kind === 'hammer') r.hammer = true;
         if (kind === 'mystery') kind = this.rng.pick(['sword', 'zap', 'freeze']);
         if (kind === 'sword') r.sword = 7;
@@ -1127,12 +1254,68 @@ export class Game {
     else if (!this.leader) this.leader = lead;
   }
 
+  // prisão = tudo que se alcança das largadas sem atravessar tijolo de cor (null = fase sem prisão)
+  prisonCells() {
+    const M = new Uint8Array(ROWS * COLS), q = this.racers.map((r) => [Math.floor(r.y / TILE), Math.floor(r.x / TILE)]);
+    for (const [r, c] of q) M[r * COLS + c] = 1;
+    let livre = false, cor = false;
+    for (let h = 0; h < q.length; h++) for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const r = q[h][0] + dr, c = q[h][1] + dc, k = this.cell(r, c);
+      if (!k || k.k === 'wall' || M[r * COLS + c]) continue;
+      if (k.k === 'finish') livre = true;
+      if (k.k === 'brick' && k.owner != null) { M[r * COLS + c] = 2; cor = true; continue; } // a própria parede de cor ainda não é "fora"
+      M[r * COLS + c] = 1; q.push([r, c]);
+    }
+    return livre || !cor ? null : M;
+  }
+
+  // a cada 0,1s: quem lidera (com 0,35s de carência, igual à coroa), quando alguém escapa da prisão e quão perto a massa está
+  trackStory() {
+    const S = this.story;
+    if (this.t - S.last < 0.1) return;
+    const dt = this.t - S.last; S.last = this.t;
+    let lead = null, d = Infinity, alive = 0;
+    for (const r of this.racers) {
+      if (r.state === 'dead') continue;
+      alive++;
+      const k = r.state === 'finished' ? -1 : this.distOf(r);
+      if (k < d) { d = k; lead = r; }
+    }
+    if (!lead) return;
+    S.leadDist = d; S.ini ??= d;
+    if (S.prison === undefined) S.prison = this.prisonCells();
+    // fuga = alguém saiu da prisão (sem prisão: o líder já andou 15% do caminho): começou a corrida de verdade
+    if (S.escapeT == null) {
+      const P = S.prison, fora = P ? this.racers.find((r) => r.state === 'alive' && !P[Math.floor(r.y / TILE) * COLS + Math.floor(r.x / TILE)]) : d < S.ini * 0.85 ? lead : null;
+      if (fora) { S.escapeT = this.t; S.lead = fora.i; this.emit('escape', { i: fora.i, x: fora.x, y: fora.y, prisao: !!P }); }
+    }
+    else {
+      if (alive === 1 && !this.winner) S.soloT += dt;
+      if (lead.i !== S.lead) {
+        if (S.cand === lead.i) S.candT += dt; else { S.cand = lead.i; S.candT = 0; }
+        if (S.candT > 0.35 || this.winner) { S.lead = lead.i; S.cand = null; S.changes.push(this.t); this.emit('lead', { i: lead.i, x: lead.x, y: lead.y }); }
+      } else S.cand = null;
+      if (!this.winner) S.leadT[S.lead] = (S.leadT[S.lead] || 0) + dt;
+    }
+    // perigo 0..1: distância (em blocos) entre a massa e o quadrado vivo mais próximo dela
+    let near = 6;
+    const DL = this.flood.disp;
+    for (const r of this.racers) {
+      if (r.state !== 'alive') continue;
+      const c0 = Math.floor(r.x / TILE), r0 = Math.floor(r.y / TILE);
+      for (let y = Math.max(0, r0 - 5); y <= Math.min(ROWS - 1, r0 + 5); y++) for (let x = Math.max(0, c0 - 5); x <= Math.min(COLS - 1, c0 + 5); x++) {
+        if (DL[y * COLS + x] > 0.3) near = Math.min(near, Math.abs(y - r0) + Math.abs(x - c0));
+      }
+    }
+    const v = Math.round((1 - near / 6) * 5) / 5;
+    if (v !== S.danger) { S.danger = v; this.emit('danger', { v }); }
+  }
+
+  // intensidade da música segue a corrida: 1 = todos presos, 2 = alguém escapou, 3 = reta final
   updateIntensity() {
-    const alive = this.racers.filter((r) => r.state === 'alive');
-    let lvl = 1;
-    if (this.flood.started) lvl = 2;
-    if (this.winner || (alive.length && alive.some((r) => r.y / TILE > this.flood.topRow - 6))) lvl = 3;
-    if (lvl !== this.intensity) { this.intensity = lvl; this.emit('intensity', { level: lvl }); }
+    const S = this.story;
+    const lvl = this.winner || (S.escapeT != null && S.leadDist < S.ini * 0.28) ? 3 : S.escapeT != null ? 2 : 1;
+    if (lvl > this.intensity) { this.intensity = lvl; this.emit('intensity', { level: lvl }); }
   }
 
   checkEnd() {
@@ -1186,21 +1369,44 @@ export class Game {
       chaseGap: this.winner ? Math.min(999, ...this.racers.filter((r) => r !== this.winner && r.state !== 'dead').map((r) => (r.state === 'finished' ? 0 : this.distOf(r))), 999) : null,
       nearFinish: this.racers.filter((r) => r !== this.winner && r.state !== 'dead' && (r.state === 'finished' || this.distOf(r) < 25)).length,
       firstFinish: fin.length ? fin[0].finishT : null,
+      ...this.storyStats(),
+    };
+  }
+  storyStats() {
+    const S = this.story, end = this.endT ?? this.t, esc = S.escapeT ?? end;
+    // maior intervalo sem NADA acontecer (tijolo quebrado, facada, item, portal, troca de líder...)
+    const ts = this.events.filter((e) => MARCOS.has(e.name)).map((e) => e.t);
+    let calm = 0, prev = 0;
+    for (const t of [...ts, end]) { calm = Math.max(calm, t - prev); prev = t; }
+    const led = Object.values(S.leadT).reduce((a, b) => a + b, 0);
+    const late = esc + (end - esc) * 0.6;
+    return {
+      escapeT: esc, calm, soloT: S.soloT,
+      viradas: S.changes.length, viradasFim: S.changes.filter((t) => t > late).length,
+      winnerShare: this.winner && led ? (S.leadT[this.winner.i] || 0) / led : 1,
     };
   }
 }
 
-// Pontua uma corrida: queremos final apertado, alguma eliminação e duração boa pra TikTok.
+const MARCOS = new Set(['brickBreak', 'stab', 'eliminate', 'pickup', 'portal', 'lead', 'escape', 'finish']);
+
+// Pontua uma corrida pensando em RETENÇÃO: fuga rápida, sem tempo morto, liderança trocando (principalmente no fim),
+// vencedor que não liderou o tempo todo e chegada apertada. Números medidos em 27/12/2026: viradas ficam em 3–20 por corrida,
+// por isso o teto antigo (8 pontos com 4 viradas) dava nota máxima a quase todas e não separava nada.
 export function dramaScore(s, racerCount) {
   if (!s.winner) return -100;
   let score = 0;
-  score -= Math.abs(s.raceTime - 55) * 0.35;                 // ~55s é um ótimo tamanho
-  score += Math.min(8, (s.leadChanges || 0) * 2);           // viradas na liderança
-  if (s.chaseGap != null) score += Math.max(0, 10 - s.chaseGap * 0.4); // 2º colado no vencedor
-  score += (s.nearFinish || 0) * 3;                          // pelotão perto da chegada
-  if (s.firstFinish != null && s.firstFinish > 25) score += 4;
-  score -= (s.crushed || 0) * 14;                           // esmagado pela massa: feio, evita
-  if (s.eliminated >= 1 && s.eliminated < racerCount - 1) score += 4;
+  score -= Math.abs(s.raceTime - 55) * 0.3;                  // ~55s é um ótimo tamanho
+  score -= Math.max(0, s.escapeT - 14) * 0.6;                // todo mundo preso por muito tempo = o espectador vai embora
+  score -= Math.max(0, s.calm - 6) * 1.0;                    // tempo morto
+  score -= (s.soloT || 0) * 0.7;                             // um quadrado sozinho na pista não é corrida
+  score += Math.min(8, s.viradas) * 1.0;                     // trocas de líder depois da fuga
+  score += Math.min(3, s.viradasFim) * 2.5;                  // ... e as do final valem mais
+  score += (1 - s.winnerShare) * 8;                          // o vencedor veio de trás
+  if (s.chaseGap != null) score += Math.max(0, 12 - s.chaseGap * 0.45); // 2º colado no vencedor
+  score += Math.min(2, s.nearFinish || 0) * 2;               // pelotão perto da chegada
+  score -= (s.crushed || 0) * 14;                            // esmagado pela massa: feio, evita
+  if (s.eliminated >= 1 && s.eliminated < racerCount - 1) score += 3;
   if (s.knifeKills) score += 7;                              // teve facada!
   return score;
 }

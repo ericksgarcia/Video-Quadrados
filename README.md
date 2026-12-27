@@ -52,7 +52,7 @@ O renderizador gera o vídeo **quadro a quadro** a 60fps, com o áudio sincroniz
 independente da velocidade do seu computador:
 
 ```bash
-npm run render -- --level derby --teams vermelho,azul,amarelo,verde --best 40
+npm run render -- --level derby --teams vermelho,azul,amarelo,verde --best 160
 ```
 
 O arquivo sai em `videos/`. O painel do navegador mostra o comando pronto com as suas configurações.
@@ -77,7 +77,7 @@ O arquivo sai em `videos/`. O painel do navegador mostra o comando pronto com as
 Exemplo de lote para a semana inteira:
 
 ```bash
-npm run render -- --level arena8 --count 8 --best 30 --batch 7
+npm run render -- --level arena8 --count 8 --best 160 --batch 7
 ```
 
 ## Como funciona
@@ -91,12 +91,12 @@ npm run render -- --level arena8 --count 8 --best 30 --batch 7
 - **Chegada**: protegida por tijolos bem duros, então o pelotão alcança o líder no final.
   O vídeo termina assim que o 1º chega.
 - **Faca**: só uma por fase, escondida num nicho de entrada estreita. Quem pega elimina o
-  primeiro boneco que encostar (a faca é gasta).
+  primeiro boneco que encostar , perde a faca, e ela cai em outro lugar livre da fase.
 
 Fase principal: **`gaiola`** — cópia do vídeo de referência: 4 baias empilhadas presas em corrente
 (a barra de saída é da cor do último preso; a que solta o último é da cor do primeiro), tijolos que
 quebram um a um, **massa sólida** que empurra os quadrados, 2 pistões que abrem e fecham as curvas e
-uma faca permanente num atalho onde a massa não entra.
+uma faca num atalho onde a massa não entra.
 
 **`cofre`** — cópia do 5º vídeo: baias à esquerda na mesma corrente, a massa dá a volta pelo topo e
 pela direita, chegada no meio protegida por tijolos escuros, atalho escuro e 3 pistões horizontais.

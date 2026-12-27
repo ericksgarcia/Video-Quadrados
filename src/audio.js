@@ -2,6 +2,8 @@
 // Funciona igual com AudioContext (tempo real) e OfflineAudioContext (render do vídeo),
 // então o som do MP4 exportado é idêntico ao que você ouve no navegador.
 
+import { makeRng } from './rng.js';
+
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
 function makeImpulse(ctx, seconds = 2.2, decay = 3.2) {
@@ -48,7 +50,8 @@ export class AudioEngine {
     this.duck = c.createGain(); this.duck.gain.value = 1;
     this.sfx.connect(this.comp);
     this.sfx.connect(this.revSend);
-    this.musicBus.connect(this.duck); this.duck.connect(this.comp);
+    this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 18000; this.lp.Q.value = 0.7; // câmera lenta abafa a música
+    this.musicBus.connect(this.lp); this.lp.connect(this.duck); this.duck.connect(this.comp);
     this.musicBus.connect(this.revSend);
     this.revSend.connect(this.reverb); this.reverb.connect(this.revReturn); this.revReturn.connect(this.comp);
     // ganho de compensação: deixa o áudio final perto de -14 LUFS (padrão do TikTok)
@@ -56,6 +59,20 @@ export class AudioEngine {
     this.comp.connect(this.makeup); this.makeup.connect(this.limiter); this.limiter.connect(this.master); this.master.connect(c.destination);
     this.noise = makeNoise(c);
     this.voices = 0;
+    this.transpose = 0; // semitons: acompanha o tom da música deste vídeo
+    this.rumble = null;
+  }
+
+  // ronco da massa: ruído grave contínuo que cresce quando ela chega perto de alguém
+  danger(t, v) {
+    if (!this.rumble) {
+      const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      s.buffer = this.noise; s.loop = true; s.playbackRate.value = 0.5;
+      f.type = 'lowpass'; f.frequency.value = 170; f.Q.value = 1.2; g.gain.value = 0;
+      s.connect(f); f.connect(g); g.connect(this.sfx); s.start(t);
+      this.rumble = g;
+    }
+    this.rumble.gain.setTargetAtTime(v * v * 0.34, t, 0.18);
   }
 
   static realtime(opts) {
@@ -72,8 +89,7 @@ export class AudioEngine {
 
   duckFor(t, amount = 0.45, dur = 0.8) {
     const g = this.duck.gain;
-    g.cancelScheduledValues(t);
-    g.setValueAtTime(g.value, t);
+    if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t); else { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); }
     g.linearRampToValueAtTime(amount, t + 0.03);
     g.linearRampToValueAtTime(1, t + dur);
   }
@@ -141,7 +157,7 @@ export const SFX = {
   // quique na parede: nota musical (pentatônica) — fica "satisfatório" de ouvir
   bounce(e, t, { note = 72, pan = 0 }) {
     const dest = e.out(pan * 0.7);
-    const f = mtof(note);
+    const f = mtof(note + e.transpose);
     e.osc(t, { type: 'triangle', f, dur: 0.22, peak: 0.13, dest });
     e.osc(t, { type: 'sine', f: f * 2, dur: 0.09, peak: 0.05, dest });
     e.osc(t, { type: 'sine', f: f * 0.5, f2: f * 0.48, dur: 0.12, peak: 0.06, dest });
@@ -231,6 +247,11 @@ export const SFX = {
     }
   },
 
+  // faca voando: silvo que gira e sobe
+  knifeDrop(e, t) { for (let i = 0; i < 5; i++) e.noiseHit(t + i * 0.13, { dur: 0.1, peak: 0.09, type: 'bandpass', f: 1800 + i * 350, f2: 3600 + i * 350, Q: 4 }); },
+  // pancada na massa em movimento: baque de concreto
+  massHit(e, t, { v = 1 }) { e.osc(t, { type: 'sine', f: 95, f2: 42, glide: 0.09, dur: 0.18, peak: Math.min(0.22, 0.09 + v * 0.03) }); e.noiseHit(t, { dur: 0.07, peak: 0.06, type: 'lowpass', f: 700 }); },
+
   pickupSpawn(e, t) { e.bell(t, { f: 1568, dur: 0.3, peak: 0.04 }); },
 
   // facada: golpe rápido + impacto + nota grave dramática
@@ -293,7 +314,40 @@ export const SFX = {
     e.duckFor(t, 0.4, 1.2);
   },
 
-  finish(e, t, { place = 1 }) {
+  danger(e, t, { v }) { e.danger(t, v); },
+
+  // câmera lenta: a música afunda (abafada), um sopro desce e, na chegada, o coração bate; na saída ela volta de uma vez
+  slowmo(e, t, { dur = 1.5, final = false }) {
+    const f = e.lp.frequency;
+    f.setTargetAtTime(380, t, 0.07); f.setTargetAtTime(18000, t + dur, 0.1);
+    e.noiseHit(t, { dur: 0.7, a: 0.05, peak: 0.16, type: 'bandpass', f: 3500, f2: 220, Q: 1.1 });
+    e.osc(t, { type: 'sine', f: 150, f2: 42, glide: 0.8, dur: 0.9, a: 0.04, peak: 0.34 });
+    e.noiseHit(t + Math.max(0.1, dur - 0.45), { dur: 0.06, a: 0.42, peak: 0.13, type: 'bandpass', f: 500, f2: 5000, Q: 1 });
+    if (final) for (let b = 0.25; b < dur - 0.3; b += 0.62) for (const d of [0, 0.17]) e.osc(t + b + d, { type: 'sine', f: 72, f2: 38, glide: 0.1, dur: 0.2, peak: d ? 0.45 : 0.7 });
+  },
+
+  // alguém escapou da prisão: pancada grave + brilho (a música abre junto)
+  escape(e, t) {
+    e.osc(t, { type: 'sine', f: 95, f2: 34, glide: 0.45, dur: 0.7, peak: 0.8 });
+    e.noiseHit(t, { dur: 1.3, peak: 0.13, type: 'highpass', f: 5500 });
+    [0, 7, 12, 19].forEach((n, i) => e.bell(t + i * 0.05, { f: mtof(69 + e.transpose + n), dur: 0.8, peak: 0.06, ratio: 2, index: 0.7 }));
+  },
+
+  // troca de líder: duas notinhas subindo (junto com a coroa mudando de dono)
+  lead(e, t, { x = 500 }) {
+    const dest = e.out((x / 1008) * 1.2 - 0.6);
+    [0, 7].forEach((n, i) => e.osc(t + i * 0.07, { type: 'triangle', f: mtof(81 + e.transpose + n), dur: 0.16, peak: 0.12, dest }));
+  },
+
+  finish(e, t, { place = 1, screen = false }) {
+    if (place === 1 && !screen) { // o vídeo acaba 0,5s depois: acorde cheio NA HORA (antes a fanfarra era cortada no começo)
+      e.duckFor(t, 0.15, 1.5);
+      e.osc(t, { type: 'sine', f: 110, f2: 38, glide: 0.35, dur: 0.5, peak: 0.8 });
+      e.noiseHit(t, { dur: 0.5, peak: 0.16, type: 'highpass', f: 6000 });
+      [57, 64, 69, 73, 76, 81].forEach((n) => [-6, 6].forEach((det) => e.osc(t, { type: 'sawtooth', f: mtof(n + e.transpose), detune: det, a: 0.004, dur: 0.46, peak: 0.05, filter: { f: 4500, f2: 900, glide: 0.4 } })));
+      [0, 4, 7, 12].forEach((n, i) => e.bell(t + i * 0.045, { f: mtof(81 + e.transpose + n), dur: 0.5, peak: 0.1, ratio: 2, index: 0.8 }));
+      return;
+    }
     const base = place === 1 ? 84 : place === 2 ? 81 : 79;
     [0, 4, 7, 12].forEach((n, i) => e.bell(t + i * 0.06, { f: mtof(base + n), dur: 1.2, peak: 0.09, ratio: 2, index: 0.8 }));
     e.noiseHit(t, { dur: 0.6, peak: 0.08, type: 'highpass', f: 8000 });
@@ -329,14 +383,29 @@ export const SFX = {
 };
 
 // ------------------------------------------------------------------ música procedural
-// Loop eletrônico em lá menor (Am - F - C - G). Intensidade 0..3 adiciona camadas.
-const PROG = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];
-const BASS = [45, 41, 36, 43];
+// Cada vídeo tem a SUA música: progressão, arpejo, andamento e tom saem da seed. Todas as progressões usam só as notas de
+// dó maior/lá menor, então as notas dos quiques (pentatônica) sempre combinam. Intensidade 1 = presos (tensa, vazia),
+// 2 = alguém escapou (entra tudo), 3 = reta final (dobra o chimbal, oitava acima, riser).
+const PROGS = [
+  { c: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], b: [45, 41, 36, 43] },   // Am F C G
+  { c: [[57, 60, 64], [55, 59, 62], [53, 57, 60], [55, 59, 62]], b: [45, 43, 41, 43] },   // Am G F G
+  { c: [[50, 53, 57], [57, 60, 64], [53, 57, 60], [55, 59, 62]], b: [38, 45, 41, 43] },   // Dm Am F G
+  { c: [[53, 57, 60], [55, 59, 62], [57, 60, 64], [48, 52, 55]], b: [41, 43, 45, 36] },   // F G Am C
+  { c: [[57, 60, 64], [52, 55, 59], [53, 57, 60], [48, 52, 55]], b: [45, 40, 41, 36] },   // Am Em F C
+];
+const ARPS = [[0, 1, 2, 1, 0, 2, 1, 2], [0, 2, 1, 2, 0, 1, 2, 1], [2, 1, 0, 1, 2, 0, 1, 0], [0, 0, 1, 2, 2, 1, 0, 2]];
+const BAIXOS = [[0, 1, 0, 1, 0, 1, 0, 1], [0, 0, 1, 0, 0, 1, 0, 1], [0, 0, 0, 1, 0, 0, 1, 1]];
+
+export function musicStyle(seed) {
+  const r = makeRng((seed ?? 1) ^ 0x51ed270b);
+  return { prog: r.pick(PROGS), arp: r.pick(ARPS), baixo: r.pick(BAIXOS), bpm: r.int(118, 132), tom: r.int(-3, 3) };
+}
 
 export class Music {
-  constructor(engine, bpm = 124) {
-    this.e = engine; this.bpm = bpm;
-    this.step16 = 60 / bpm / 4;
+  constructor(engine, style = musicStyle(1)) {
+    this.e = engine; this.st = style; this.bpm = style.bpm;
+    engine.transpose = style.tom;
+    this.step16 = 60 / style.bpm / 4;
     this.nextStep = 0; this.nextTime = 0; this.playing = false;
   }
 
@@ -354,9 +423,11 @@ export class Music {
   playStep(i, t, lvl) {
     const e = this.e, bus = e.musicBus;
     const s = i % 16, bar = Math.floor(i / 16), chordIdx = bar % 4;
-    const chord = PROG[chordIdx];
+    const { prog, arp, baixo, tom } = this.st;
+    const chord = prog.c[chordIdx].map((n) => n + tom);
+   
     // bumbo
-    if (s % 4 === 0) {
+    if (lvl >= 2 ? s % 4 === 0 : s % 8 === 0) { // presos: bumbo pela metade (tensão); depois da fuga: 4 por compasso
       e.osc(t, { type: 'sine', f: 150, f2: 42, glide: 0.12, dur: 0.28, peak: lvl >= 1 ? 0.85 : 0.5, dest: bus });
       e.noiseHit(t, { dur: 0.01, peak: 0.1, type: 'highpass', f: 3000, dest: bus });
     }
@@ -368,8 +439,8 @@ export class Music {
     }
     // baixo (oitavas, pulsando)
     if (lvl >= 1 && s % 2 === 0) {
-      const n = BASS[chordIdx] + (s % 4 === 2 ? 12 : 0);
-      e.osc(t, { type: 'sawtooth', f: mtof(n), dur: this.step16 * 1.6, peak: 0.13, dest: bus, filter: { f: lvl >= 3 ? 1400 : 700, f2: 200, glide: 0.15, Q: 4 } });
+      const n = prog.b[chordIdx] + tom + 12 * baixo[s / 2];
+      e.osc(t, { type: 'sawtooth', f: mtof(n), dur: this.step16 * 1.6, peak: 0.13, dest: bus, filter: { f: lvl >= 3 ? 1500 : lvl === 2 ? 900 : 320, f2: 200, glide: 0.15, Q: 4 } });
     }
     // pad de acordes (início de cada compasso)
     if (s === 0) chord.forEach((n) => [-9, 9].forEach((det) => e.osc(t, {
@@ -377,9 +448,13 @@ export class Music {
     })));
     // arpejo
     if (lvl >= 2) {
-      const pattern = [0, 1, 2, 1, 0, 2, 1, 2];
-      const n = chord[pattern[s % 8]] + 12 + (s >= 8 && lvl >= 3 ? 12 : 0);
+      const n = chord[arp[s % 8]] + 12 + (s >= 8 && lvl >= 3 ? 12 : 0);
       e.osc(t, { type: 'square', f: mtof(n), dur: this.step16 * 0.9, peak: 0.035, dest: bus, filter: { f: 2600, f2: 800, glide: 0.1 } });
+    }
+    // melodia simples por cima na reta final
+    if (lvl >= 3 && s % 4 === 0) {
+      const n = chord[arp[(s / 4 + bar) % 8]] + 24;
+      e.osc(t, { type: 'triangle', f: mtof(n), dur: this.step16 * 3, peak: 0.07, dest: bus });
     }
     // riser na intensidade máxima
     if (lvl >= 3 && s === 0 && bar % 2 === 0) e.noiseHit(t, { dur: this.step16 * 16, a: this.step16 * 14, peak: 0.05, type: 'bandpass', f: 500, f2: 6000, Q: 1, dest: bus });
@@ -388,27 +463,30 @@ export class Music {
 
 // ------------------------------------------------------------------ render offline
 // Gera o áudio completo do vídeo a partir da lista de eventos da simulação.
-export async function renderOffline(events, duration, { music = true, sampleRate = 48000 } = {}) {
-  const len = Math.ceil(duration * sampleRate);
-  const ctx = new OfflineAudioContext(2, len, sampleRate);
+// Os sons são agendados aos poucos (ctx.suspend): com todos os nós criados de uma vez, o render levava minutos,
+// porque o Web Audio processa cada nó em todos os blocos, mesmo calado.
+export async function renderOffline(events, duration, { music = true, sampleRate = 48000, seed = 1 } = {}) {
+  const ctx = new OfflineAudioContext(2, Math.ceil(duration * sampleRate), sampleRate);
   const e = new AudioEngine(ctx, { music });
-  const intensity = [];
-  let lvl = 0;
-  for (const ev of events) if (ev.name === 'intensity') intensity.push([ev.t, ev.p.level]);
-  const intensityAt = (t) => { lvl = 0; for (const [tt, l] of intensity) { if (tt <= t) lvl = l; else break; } return lvl; };
-  if (music) {
-    const m = new Music(e);
-    let on = null;
-    for (const ev of events) {
-      if (ev.name !== 'music') continue;
-      if (ev.p.on) { on = ev.t; m.start(ev.t); }
-      else if (on != null) { m.schedule(ev.t, intensityAt); m.stop(); on = null; }
-    }
-    if (on != null) m.schedule(duration, intensityAt);
-  }
-  for (const ev of events) if (SFX[ev.name]) SFX[ev.name](e, ev.t + 0.0001, ev.p);
-  const buf = await ctx.startRendering();
-  return encodeWav(buf);
+  const style = musicStyle(seed);
+  e.transpose = style.tom;
+  const levels = events.filter((ev) => ev.name === 'intensity').map((ev) => [ev.t, ev.p.level]);
+  const intensityAt = (t) => { let l = 0; for (const [tt, v] of levels) { if (tt <= t) l = v; else break; } return l; };
+  const on = events.find((ev) => ev.name === 'music' && ev.p.on), off = events.find((ev) => ev.name === 'music' && !ev.p.on);
+  const fim = events.find((ev) => ev.name === 'finish');
+  const m = music && on ? new Music(e, style) : null;
+  if (m) m.start(on.t);
+  const mEnd = Math.min(duration, off?.t ?? duration, fim?.t ?? duration); // a música para no acorde da vitória
+  const screen = events.some((ev) => ev.name === 'results');
+  let k = 0;
+  const plan = (until) => { // agenda tudo que começa antes de 'until'
+    if (m) m.schedule(Math.min(until, mEnd), intensityAt);
+    for (; k < events.length && events[k].t < until; k++) { const ev = events[k]; if (SFX[ev.name]) SFX[ev.name](e, ev.t + 0.0001, { screen, ...ev.p }); }
+  };
+  const STEP = 0.2, AHEAD = 0.3;
+  plan(STEP + AHEAD);
+  for (let t = STEP; t < duration; t += STEP) ctx.suspend(t).then(() => { plan(t + STEP + AHEAD); ctx.resume(); });
+  return encodeWav(await ctx.startRendering());
 }
 
 export function encodeWav(buf) {

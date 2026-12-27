@@ -172,7 +172,7 @@ function elementos(P, rng) {
   const meio = (l) => l.aLo + Math.floor((l.w - 1) / 2);
   if (item === 'faca') {
     const l = P.lanes[rng.int(Math.ceil(n / 2), n - 1)], b = vaga(rng, l, 2);
-    if (b != null) { const [r, c] = blk(l, meio(l), b); P.extras.push({ r, c, ch: '!' }); P.knife = true; P.notas.push('faca permanente no caminho'); }
+    if (b != null) { const [r, c] = blk(l, meio(l), b); P.extras.push({ r, c, ch: '!' }); P.knife = true; P.notas.push('faca no caminho (cai em outro lugar a cada morte)'); }
   } else if (item === 'lilas') {
     const l = P.lanes[rng.int(0, Math.max(0, Math.floor(n / 2) - 1))], b = vaga(rng, l, 2);
     if (b != null) { const [r, c] = blk(l, rng() < 0.5 ? l.aLo : l.aHi, b); P.extras.push({ r, c, ch: 'L', unidade: true }); P.grow = 1.3; P.notas.push('quadrado lilás (quem encosta cresce)'); }
@@ -556,7 +556,7 @@ function relatorio(R, seed) {
   o.push(`\nSimulação (${st.n} corridas): ${st.vencedores} com vencedor, duração média ${st.tempo.toFixed(0)}s (${Math.min(...st.tempos)}–${Math.max(...st.tempos)}s), ${st.esmagados.toFixed(2)} esmagados e ${st.eliminados.toFixed(1)} eliminados por corrida, vitórias por quadrado ${st.wins.join('/')}.`);
   o.push(`Física (10 corridas): ${st.anom.parede + st.anom.fora + st.anom.travado ? JSON.stringify(st.anom) : 'nenhuma anomalia'}. Massa: ${L.flood.rate} bloco/s${L.flood.stage2Gap != null ? `, começa ${L.flood.stage2Gap}s depois que a saída abre` : ''}.`);
   o.push(`Seed sugerida para o render: ${st.melhor.seed} (${st.melhor.raceTime.toFixed(0)}s, ${st.melhor.eliminated} eliminado(s)).`);
-  o.push(`\nRender (depois de --salvar):\n  node tools/render.mjs --level ${L.id} --teams ${CORES.join(',')} --crests sorteio --theme concreto --best 30 --out videos/${L.id}-concreto.mp4`);
+  o.push(`\nRender (depois de --salvar):\n  node tools/render.mjs --level ${L.id} --teams ${CORES.join(',')} --crests sorteio --theme concreto --best 160 --out videos/${L.id}-concreto.mp4`);
   return o.join('\n');
 }
 
