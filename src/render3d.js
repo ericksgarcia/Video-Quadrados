@@ -567,8 +567,9 @@ export class Renderer3D extends Renderer {
       if (!top) {
         g.fillStyle = 'rgba(0,0,0,.26)'; g.fillRect(x0 + 8, y0 + HB + 7, w, h);
         g.fillStyle = '#0d0f12'; g.fillRect(x0, y0 + HB, w, h); g.fillStyle = '#1b1f24'; g.fillRect(x0, y0 + HB / 2, w, h);
-        const pv = this.pistonPrev.get(p) || { h: p.h, up: false }, up = p.h > pv.h + 0.01; // bateu no fim do curso: poeira
-        if (pv.up && !up && p.h > TILE) this.puff(dir === 'left' ? x0 : dir === 'right' ? x1 : (x0 + x1) / 2, dir === 'up' ? y0 : dir === 'down' ? y1 : (y0 + y1) / 2, 7, '#aeb4bb', 70, 15);
+        const pv = this.pistonPrev.get(p) || { h: p.h, up: false }, up = Math.abs(p.h - pv.h) < 0.01 ? pv.up : p.h > pv.h; // (na câmera lenta há quadros sem passo de física: não é fim de curso)
+        // bateu no fim do curso: poeira
+        if (pv.up && !up && p.h > TILE) this.puff(dir === 'left' ? x0 : dir === 'right' ? x1 : (x0 + x1) / 2, dir === 'up' ? y0 : dir === 'down' ? y1 : (y0 + y1) / 2, 4, '#aeb4bb', 90, 13, 0.22);
         this.pistonPrev.set(p, { h: p.h, up });
         continue;
       }
