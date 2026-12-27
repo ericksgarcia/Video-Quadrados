@@ -630,7 +630,7 @@ function salvar(R, seed) {
   } catch (e) { if (/diferente/.test(e.message)) throw e; console.log('  (aviso: não consegui conferir o levelgen.py com python3)'); }
   // tools/novo.mjs: entra no sorteio
   let n = fs.readFileSync(rel('tools/novo.mjs'), 'utf8');
-  if (!n.includes(`'${id}'`)) n = n.replace(/(pick\(\['gaiola'[^\]]*)\]/, `$1, '${id}']`);
+  if (!n.includes(`'${id}'`)) n = n.replace(/(menosUsada\(\['gaiola'[^\]]*)\]/, `$1, '${id}']`);
   fs.writeFileSync(rel('tools/novo.mjs'), n);
   // CLAUDE.md: uma linha por fase gerada
   let c = fs.readFileSync(rel('CLAUDE.md'), 'utf8');
