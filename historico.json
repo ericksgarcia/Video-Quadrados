@@ -99,5 +99,26 @@
     "seed": 753325,
     "winner": "amarelo",
     "arquivo": "videos/20261109-1536-ponte.mp4"
+  },
+  {
+    "data": "2026-12-27T15:48:32.659Z",
+    "category": "cores",
+    "level": "gen-57",
+    "teams": [
+      "vermelho",
+      "amarelo",
+      "verde",
+      "azul"
+    ],
+    "crests": [
+      "man-city",
+      "man-united",
+      "tottenham",
+      "dortmund"
+    ],
+    "theme": "concreto",
+    "seed": 896872,
+    "winner": "amarelo",
+    "arquivo": "videos/20261227-1543-gen-57.mp4"
   }
 ]
