@@ -7,6 +7,8 @@ Uso:
   python3 publicar.py --fila                      posts agendados no Instagram + próximo horário livre
   python3 publicar.py VIDEO.mp4 --legenda L.txt   agenda no Instagram (próximo horário livre)
       [--capa-s 1.2] [--quando AAAA-MM-DDTHH:MM] [--agora]
+  python3 publicar.py --guarda VIDEO.mp4          sobe para o R2 e guarda na reserva (reserva.json), sem postar
+  python3 publicar.py --completa [--agora]        enche a fila (meta 10) com a reserva; --agora posta só 1, já
   python3 publicar.py --status SLUG               status dos posts do vídeo
   python3 publicar.py --lista                     o que está em pendentes/ e enviados/ no R2
   python3 publicar.py --arruma                    move para enviados/ o que já foi publicado
@@ -30,7 +32,7 @@ import requests
 
 # ------------------------------------------------------------------ configuração fixa
 TZ = ZoneInfo('America/Sao_Paulo')
-HORARIOS = ['10:10', '14:20', '19:40', '22:50']           # Brasília = 08:10, 12:20, 17:40, 20:50 no leste dos EUA (público-alvo desde 23/11/2026)
+HORARIOS = ['08:00', '12:00', '16:00', '20:00']           # Brasília (pedido do dono em 27/12/2026: 4 por dia)
 CF_CONTA = '255764ef4414e924c3f8b3e571f7435e'
 R2_BUCKET = 'xlaudebuffer'
 R2_PUBLICO = 'https://pub-cd071ac800384b009eaf3ddab42583fe.r2.dev'
@@ -43,6 +45,8 @@ CANAIS = {  # rede -> (service, nome do canal). Os NOMES são a referência; os 
     'tiktok': ('tiktok', 'aprendendo.facil99'),
     'instagram': ('instagram', 'disputadostimes'),
 }
+# a mesma conta do Instagram também aparece no Buffer com este nome (o dono trocou o nome dela em 12/2026; confirmado por ele em 27/12)
+APELIDOS = {'instagram': ['verrimont']}
 # Redes em uso (pedido do dono em 18/11/2026: "exclua o tiktok do buffer, deixe só o Instagram").
 # O TikTok continua em CANAIS só para --status/--cancela de posts antigos; NÃO é usado para postar.
 REDES_ATIVAS = ['instagram']
@@ -53,6 +57,7 @@ GEO = [{'id': '108424279189115', 'text': 'New York, New York'}]  # confirmado em
 REDE_FILA = 'instagram'          # rede que define a fila e o próximo horário livre
 META_FILA = 10                   # quantos vídeos manter agendados (regra do dono em 18/11/2026)
 REGISTRO = Path(__file__).with_name('publicados.json')
+RESERVA = Path(__file__).with_name('reserva.json')  # vídeos prontos no R2, ainda sem post (--guarda / --completa)
 MARGEM = timedelta(minutes=5)
 
 H_BUFFER = {'Authorization': 'Bearer ' + os.environ.get('BUFFER_TOKEN', 'dummy'), 'Content-Type': 'application/json'}
@@ -98,7 +103,9 @@ def canais(redes=None):
     out = {}
     for rede in redes:
         service, nome = CANAIS[rede]
-        achados = [c for c in data['channels'] if c['service'] == service and c['name'] == nome]
+        achados = [c for c in data['channels'] if c['service'] == service and c['name'] in [nome, *APELIDOS.get(rede, [])]]
+        if len(achados) > 1:
+            falha(f'mais de um canal {rede} com os nomes aceitos; confira no Buffer. Parei.')
         if not achados:
             falha(f'canal {rede} "{nome}" não existe no Buffer. Parei (não posto em outro canal).')
         c = achados[0]
@@ -525,6 +532,59 @@ def cmd_publicar(a):
         print(f'{r}: post {p["id"]} {p.get("status")}  {br(dt(item["agendado"]))}')
 
 
+def le_reserva():
+    return json.loads(RESERVA.read_text()) if RESERVA.exists() else []
+
+
+def cmd_guarda(video, legenda=None):
+    """Sobe o vídeo pronto para pendentes/ no R2 e o põe na reserva (reserva.json), sem criar post."""
+    video = Path(video)
+    txt = Path(legenda) if legenda else video.with_suffix('.txt')
+    if not video.is_file() or not txt.is_file():
+        falha(f'falta o vídeo ou a legenda: {video} / {txt}')
+    slug, texto = slug_de(video), txt.read_text().strip()
+    res = le_reserva()
+    if any(x['slug'] == slug for x in res) or any(x['slug'] == slug and not x.get('cancelado') for x in le_registro()):
+        falha(f'"{slug}" já está na reserva ou já tem post')
+    chave, tamanho = PASTA_PEND + slug + '.mp4', video.stat().st_size
+    with open(video, 'rb') as f:
+        r2_put(chave, f)
+    confere_link(link_publico(chave), tamanho)
+    res.append({'slug': slug, 'chave_r2': chave, 'link': link_publico(chave), 'bytes': tamanho, 'capa_ms': 1200, 'legenda': texto})
+    RESERVA.write_text(json.dumps(res, ensure_ascii=False, indent=2) + '\n')
+    print(f'reserva: {slug} guardado ({len(res)} na reserva)')
+
+
+def tira_da_reserva(quando, ids):
+    """Cria o post do 1º vídeo da reserva (quando=None: agora) e o passa para publicados.json."""
+    res = le_reserva()
+    x = res[0]
+    p = cria_post(REDE_FILA, ids[REDE_FILA], x['legenda'], x['link'], x['capa_ms'], quando, x['slug'])
+    reg = le_registro()
+    reg.append({'slug': x['slug'], 'rede': REDE_FILA, 'post_id': p['id'], 'canal': CANAIS[REDE_FILA][1],
+                'agendado': p.get('dueAt') or (quando or datetime.now(timezone.utc)).isoformat(),
+                'link': x['link'], 'chave_r2': x['chave_r2'], 'capa_ms': x['capa_ms'], 'status': p.get('status')})
+    grava_registro(reg)
+    RESERVA.write_text(json.dumps(res[1:], ensure_ascii=False, indent=2) + '\n')
+    print(f'{x["slug"]}: post {p["id"]} {p.get("status")}  {"AGORA" if quando is None else br(quando)}')
+
+
+def cmd_completa(agora=False):
+    """Enche a fila do Instagram até META_FILA com os vídeos da reserva; com --agora, posta só o 1º imediatamente."""
+    ids = canais([REDE_FILA])
+    if not le_reserva():
+        falha('a reserva está vazia')
+    if agora:
+        return tira_da_reserva(None, ids)
+    fila = posts_agendados(ids[REDE_FILA])
+    ultimo, n = max((dt(p['dueAt']) for p in fila if p.get('dueAt')), default=None), len(fila)
+    while n < META_FILA and le_reserva():
+        ultimo = proximo_horario(ultimo)
+        tira_da_reserva(ultimo, ids)
+        n += 1
+    print(f'Fila: {n} agendado(s) (meta {META_FILA}); reserva: {len(le_reserva())}')
+
+
 def main():
     ap = argparse.ArgumentParser(description='Publica vídeos prontos: R2 -> Buffer (só Instagram).')
     ap.add_argument('video', nargs='?')
@@ -540,11 +600,17 @@ def main():
     ap.add_argument('--cancela', metavar='SLUG')
     ap.add_argument('--reenvia', metavar='SLUG')
     ap.add_argument('--edita', metavar='SLUG')
+    ap.add_argument('--guarda', metavar='VIDEO', help='sobe para o R2 e guarda na reserva, sem postar')
+    ap.add_argument('--completa', action='store_true', help='enche a fila com a reserva (com --agora: posta 1 já)')
     a = ap.parse_args()
     if a.fila:
         cmd_fila()
     elif a.status:
         cmd_status(a.status)
+    elif a.guarda:
+        cmd_guarda(a.guarda, a.legenda)
+    elif a.completa:
+        cmd_completa(a.agora)
     elif a.lista:
         cmd_lista()
     elif a.arruma:

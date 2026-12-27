@@ -129,8 +129,10 @@ const extra = hadKnife ? ' Cuidado com quem pegar a faca 🔪' : '';
 let legenda = `${pick(ganchos)}${extra} Comenta seu palpite ANTES do final! 👇\n\n${tags.join(' ')}\n`;
 if (escudos) { // público da Índia (22/11/2026): legenda em Hinglish + hindi + inglês, feita por tools/legenda.py
   const { execFileSync } = await import('node:child_process');
+  const L = LEVELS.find((l) => l.id === cfg.level), M = L.map.join(''); // o que a fase tem (a legenda cita só o que existe mesmo)
+  const mecanica = [/[1-8]/.test(M) ? '' : 'juntos', hadKnife ? 'faca' : '', /P/.test(M) ? 'portal' : '', /L/.test(M) ? 'lilás' : '', /H/.test(M) ? 'martelo' : '', L.pistons?.length ? 'pistão' : ''].filter(Boolean).join(' ');
   legenda = execFileSync('python3', [path.join(ROOT, 'tools', 'legenda.py'), cfg.crests.join ? cfg.crests.join(',') : String(cfg.crests),
-    hadKnife ? 'faca' : ''], { encoding: 'utf8' });
+    mecanica], { encoding: 'utf8' });
 }
 fs.writeFileSync(path.join(ROOT, `${base}.txt`), legenda);
 

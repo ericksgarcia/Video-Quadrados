@@ -591,6 +591,12 @@ Fases geradas e salvas (uma linha por fase, escrita pelo gerador):
 
 ## Publicação (SÓ Instagram via R2 e Buffer) — `publicar.py`
 
+**HORÁRIOS E RESERVA (pedido do dono em 27/12/2026; vale sobre o que está abaixo)**: 4 posts por dia, **08:00, 12:00, 16:00 e 20:00** de
+Brasília, 10 agendados no Buffer e o resto pronto na **reserva** (vídeo em `pendentes/` no R2 + legenda em `reserva.json`, no git).
+- Guardar um vídeo sem postar: `python3 publicar.py --guarda videos/X.mp4`.
+- Fila com menos de 10: `python3 publicar.py --completa` (puxa da reserva até 10). Faça isso ANTES de gerar vídeo novo e depois commit de
+  `publicados.json` e `reserva.json`. Postar 1 da reserva já: `--completa --agora` (só se o dono pedir).
+
 **Público dos EUA (pedido do dono em 23/11/2026: "quero que esse conteúdo chegue em pessoas dos EUA, altere legendas para inglês,
 marque locais dos EUA se conseguir... já pode editar os prontos")** — substitui o bloco da Índia abaixo:
 - **Legenda em inglês americano** (`tools/legenda.py`, padrão `--lang en`; a versão Hinglish ficou em `--lang hi`): gancho "who wins?",
@@ -625,7 +631,7 @@ horário. (Os pedidos antigos de "5 agendados em cada canal" valiam para TikTok+
 Só publica vídeo que JÁ existe e que o dono aprovou (não gera nada). Canal: Instagram **disputadostimes**. Chaves: nunca no git/chat; o proxy do ambiente injeta o `Authorization: Bearer`
 em api.buffer.com e api.cloudflare.com (sem variável: valor fictício). 401/403 = falta o segredo → pare e avise.
 
-Comando para publicar um vídeo novo (próximo horário livre de 10:10, 14:20, 19:40, 22:50 em Brasília, capa no quadro de 1,2s):
+Comando para publicar um vídeo novo (próximo horário livre, capa no quadro de 1,2s):
 
     python3 publicar.py videos/<arquivo>.mp4 --legenda videos/<arquivo>.txt
 
@@ -684,8 +690,8 @@ Opções: `--capa-s 1.2`, `--quando 2026-11-07T11:50` (Brasília), `--agora`. Co
 - **Som**: cada seed tem a sua música (5 progressões, 4 arpejos, 118–132 bpm, 7 tons). A música abre quando alguém escapa e cresce na reta
   final; ronco grave quando a massa chega perto; duas notinhas na troca de líder; acorde cheio na hora da chegada.
 - O `npm run novo` sorteia entre as fases **menos usadas** (`historico.json` + `publicados.json`).
-- **Buffer (visto em 27/12/2026)**: o canal Instagram `disputadostimes` NÃO aparece mais na conta e os posts antigos dão "Post not found".
-  Enquanto o dono não reconectar, o `publicar.py` para com erro (é o certo: não postar em outro canal).
+- **Instagram no Buffer**: a conta aparece como `verrimont` (o dono trocou o nome; é a MESMA conta do `disputadostimes`, confirmado em 27/12/2026).
+  O `publicar.py` aceita os dois nomes (`APELIDOS`). Posts anteriores à reconexão dão "Post not found": normal.
 
 ## Visual chapado (antigo, `--visual flat`; copiado dos 3 vídeos de referência que o usuário mandou)
 

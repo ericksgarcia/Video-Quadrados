@@ -24,7 +24,7 @@ TXT = {
             'Which crest escapes first? {times} 🔥',
         ],
         'mecanica': [
-            ('faca', 'There\'s a KNIFE 🔪 on the track... whoever grabs it knocks everyone OUT!'),
+            ('faca', 'There\'s a KNIFE 🔪 on the track... one hit and you\'re OUT — then it drops somewhere new!'),
             ('portal', 'One PORTAL 🌀 can flip the whole race...'),
             ('lilás', 'Touch the purple block 🟪 and you get BIGGER 😳'),
             ('martelo', 'Grab the HAMMER 🔨 and smash any wall!'),
@@ -48,7 +48,7 @@ TXT = {
             'Is race ka winner kaun? {times} 🔥',
         ],
         'mecanica': [
-            ('faca', 'Raaste mein CHAAKU 🔪 hai... jisne uthaya, wo sabko OUT kar dega!'),
+            ('faca', 'Raaste mein CHAAKU 🔪 hai... ek vaar aur team OUT — phir chaaku kahin aur girega!'),
             ('portal', 'Ek PORTAL 🌀 poori race badal sakta hai...'),
             ('lilás', 'Purple block 🟪 ko chhua to team BADI ho jaati hai 😳'),
             ('martelo', 'HAMMER 🔨 mila to koi bhi deewar tod sakte ho!'),
