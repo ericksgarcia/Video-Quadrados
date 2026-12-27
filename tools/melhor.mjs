@@ -35,9 +35,9 @@ export async function ranqueia({ level, count = 4, n = 160, start = 1, floodKill
 export const MIN_VIRADAS_FIM = 4;
 export const aceita = (s) => s.winner != null && s.viradasFim >= MIN_VIRADAS_FIM;
 // procura em lotes de n; para no 1º lote que tiver corrida aceita e devolve a melhor. Depois de 'lotes' sem achar: null
-export async function melhorSeed({ n = 160, start = 1, lotes = 6, ...o }) {
+export async function melhorSeed({ n = 160, start = 1, lotes = 6, maxT = Infinity, ...o }) { // maxT = duração máxima da corrida (s)
   for (let l = 0; l < lotes; l++) {
-    const ok = (await ranqueia({ ...o, n, start: start + l * n })).filter(aceita);
+    const ok = (await ranqueia({ ...o, n, start: start + l * n })).filter((s) => aceita(s) && s.raceTime <= maxT);
     if (ok.length) return { ...ok[0], aceitas: ok.length, testadas: n * (l + 1) };
     console.log(`  ${n * (l + 1)} corridas testadas e nenhuma com ${MIN_VIRADAS_FIM}+ trocas de líder no final…`);
   }

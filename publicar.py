@@ -255,17 +255,17 @@ def slug_de(caminho):
     return s or 'video'
 
 
-def proximo_horario(ultimo_utc):
-    """Próximo horário da lista (Brasília), depois do último agendado e >= agora + 5 min."""
-    agora = datetime.now(timezone.utc)
-    piso = agora + MARGEM
-    dia = (max(piso, ultimo_utc) if ultimo_utc else piso).astimezone(TZ).date()
+def proximo_horario(ocupados):
+    """1º horário da lista (Brasília) sem post agendado e >= agora + 5 min (preenche buracos da fila)."""
+    piso = datetime.now(timezone.utc) + MARGEM
+    cheios = {t.astimezone(timezone.utc).replace(second=0, microsecond=0) for t in ocupados}
+    dia = piso.astimezone(TZ).date()
     for k in range(0, 60):
         d = dia + timedelta(days=k)
         for h in HORARIOS:
             hh, mm = map(int, h.split(':'))
             t = datetime(d.year, d.month, d.day, hh, mm, tzinfo=TZ).astimezone(timezone.utc)
-            if t >= piso and (ultimo_utc is None or t > ultimo_utc):
+            if t >= piso and t not in cheios:
                 return t
     falha('não achei horário livre nos próximos 60 dias')
 
@@ -285,8 +285,7 @@ def cmd_fila():
     print(f'Instagram "{CANAIS[REDE_FILA][1]}": {len(fila)} post(s) agendado(s) (meta: {META_FILA})')
     for p in fila:
         print(f'  {br(dt(p["dueAt"]))}  post {p["id"]}  {p["status"]}  {p["text"][:60]!r}')
-    ultimo = max((dt(p['dueAt']) for p in fila if p.get('dueAt')), default=None)
-    print('Próximo horário livre:', br(proximo_horario(ultimo)))
+    print('Próximo horário livre:', br(proximo_horario([dt(p['dueAt']) for p in fila if p.get('dueAt')])))
 
 
 def cmd_status(slug):
@@ -505,7 +504,7 @@ def cmd_publicar(a):
             falha(f'--quando {a.quando} não está pelo menos 5 minutos no futuro')
     else:
         fila = posts_agendados(canais([REDE_FILA])[REDE_FILA])
-        quando = proximo_horario(max((dt(p['dueAt']) for p in fila if p.get('dueAt')), default=None))
+        quando = proximo_horario([dt(p['dueAt']) for p in fila if p.get('dueAt')])
     print(f'Vídeo: {video}  slug: {slug}  capa: {capa_ms} ms')
     print('Horário:', 'AGORA' if quando is None else br(quando))
 
@@ -577,10 +576,11 @@ def cmd_completa(agora=False):
     if agora:
         return tira_da_reserva(None, ids)
     fila = posts_agendados(ids[REDE_FILA])
-    ultimo, n = max((dt(p['dueAt']) for p in fila if p.get('dueAt')), default=None), len(fila)
+    ocupados, n = [dt(p['dueAt']) for p in fila if p.get('dueAt')], len(fila)
     while n < META_FILA and le_reserva():
-        ultimo = proximo_horario(ultimo)
-        tira_da_reserva(ultimo, ids)
+        quando = proximo_horario(ocupados)
+        tira_da_reserva(quando, ids)
+        ocupados.append(quando)
         n += 1
     print(f'Fila: {n} agendado(s) (meta {META_FILA}); reserva: {len(le_reserva())}')
 

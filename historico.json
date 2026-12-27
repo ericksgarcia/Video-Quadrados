@@ -120,5 +120,26 @@
     "seed": 896872,
     "winner": "amarelo",
     "arquivo": "videos/20261227-1543-gen-57.mp4"
+  },
+  {
+    "data": "2026-12-27T15:53:18.438Z",
+    "category": "cores",
+    "level": "gen-57",
+    "teams": [
+      "amarelo",
+      "azul",
+      "verde",
+      "vermelho"
+    ],
+    "crests": [
+      "tottenham",
+      "milan",
+      "napoli",
+      "real-madrid"
+    ],
+    "theme": "concreto",
+    "seed": 264135,
+    "winner": "vermelho",
+    "arquivo": "videos/20261227-1548-gen-57.mp4"
   }
 ]

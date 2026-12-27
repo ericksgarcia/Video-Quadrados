@@ -594,7 +594,7 @@ Fases geradas e salvas (uma linha por fase, escrita pelo gerador):
 **HORÁRIOS E RESERVA (pedido do dono em 27/12/2026; vale sobre o que está abaixo)**: 4 posts por dia, **08:00, 12:00, 16:00 e 20:00** de
 Brasília, 10 agendados no Buffer e o resto pronto na **reserva** (vídeo em `pendentes/` no R2 + legenda em `reserva.json`, no git).
 - Guardar um vídeo sem postar: `python3 publicar.py --guarda videos/X.mp4`.
-- Fila com menos de 10: `python3 publicar.py --completa` (puxa da reserva até 10). Faça isso ANTES de gerar vídeo novo e depois commit de
+- Fila com menos de 10: `python3 publicar.py --completa` (puxa da reserva até 10, preenchendo os horários vazios). Faça isso ANTES de gerar vídeo novo e depois commit de
   `publicados.json` e `reserva.json`. Postar 1 da reserva já: `--completa --agora` (só se o dono pedir).
 
 **Público dos EUA (pedido do dono em 23/11/2026: "quero que esse conteúdo chegue em pessoas dos EUA, altere legendas para inglês,
@@ -655,6 +655,16 @@ Opções: `--capa-s 1.2`, `--quando 2026-11-07T11:50` (Brasília), `--agora`. Co
 - Legenda: o `--legenda` aceita um `.txt` ou o próprio texto; sem ele, usa `VIDEO.txt` ao lado do vídeo (o `npm run novo` já
   escreve esse `.txt`). Se faltar vídeo ou legenda, o script para e diz qual.
 
+## Vídeos hipnóticos — `tools/hipno/` (27/12/2026, pedido do dono; AMOSTRAS: só publicar se ele aprovar)
+
+- `node tools/hipno/render.mjs <aneis|mandala|caos|flor> [saida.mp4]` (~5 min; `--fotos 1,5` só tira quadros). Cenas em `cenas.js` (cada quadro
+  desenhado sozinho, sem estado), som casado com os eventos em `som.mjs`. `aneis` = bola fugindo de 15 anéis; `mandala` = bolas em ritmos
+  diferentes que se realinham; `caos` = bolinhas que caem e formam uma bola de futebol; `flor` = vórtice infinito. `mandala` e `flor` são loops perfeitos.
+- Técnicas usadas (com estudo): ponto fixo no centro + expansão para fora (prende a atenção de forma sustentada, Wang 2012); pulso de ~1,65 Hz
+  (o cérebro acompanha melhor que 2,85 Hz, Aparicio-Terrés 2025, só 19 pessoas); "respiração" de ~6 ciclos/min; lacuna de curiosidade; previsível com
+  surpresa (Cheung 2019). Vídeo NÃO hipnotiza de verdade: não prometer isso na legenda.
+- **Segurança (obrigatório)**: `python3 tools/hipno/flash.py video.mp4` = nunca mais de 3 flashes/s em 25% da tela (regra WCAG, epilepsia fotossensível).
+
 ## Visual 3D (PADRÃO desde 27/12/2026, pedido do dono: "melhore muito a qualidade visual, efeitos, detalhes... outro nível")
 
 - `src/render3d.js` (`Renderer3D`, herda de `Renderer`): a corrida vira uma maquete. Paredes, tijolos, massa, pistões e quadrados são blocos
@@ -684,6 +694,7 @@ Opções: `--capa-s 1.2`, `--quando 2026-11-07T11:50` (Brasília), `--agora`. Co
 - **REGRA DO DONO (27/12/2026): só aceitar corrida com pelo menos 4 trocas de líder no final** ("final" = os últimos 40% entre a fuga e a
   chegada; `MIN_VIRADAS_FIM`/`aceita` em `tools/melhor.mjs`). A busca testa lotes de 160; se a fase não der, o `novo` sorteia outra fase e o
   `render` recusa (vale também para `--seed` à mão; `--forcar` só se o dono pedir). Nunca publicar corrida que não cumpra.
+- O `npm run novo` só aceita corrida de até 85s (`maxT`) e não repete a fase dos últimos 25 vídeos.
 - **Busca de corrida** (`tools/melhor.mjs`, em paralelo, sem navegador): use `--best 160`. `node tools/melhor.mjs <fase> 160` lista as 5 melhores.
 - **`dramaScore` pensa em retenção**: fuga cedo (`escapeT` = 1º a sair da prisão por uma parede de cor), sem tempo morto (`calm`), trocas de líder (as do fim valem mais), vencedor que veio de trás
   (`winnerShare`), chegada apertada, ninguém correndo sozinho (`soloT`). Medidas em `trackStory`/`storyStats` (não mexem na física).

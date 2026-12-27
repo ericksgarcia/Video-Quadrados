@@ -52,7 +52,8 @@ if (fs.existsSync(PUBL)) for (const slug of new Set(JSON.parse(fs.readFileSync(P
   const id = LEVELS.map((l) => l.id).filter((x) => slug === x || slug.startsWith(x + '-') || slug.endsWith('-' + x)).sort((a, b) => b.length - a.length)[0];
   if (id) usos[id] = (usos[id] || 0) + 1;
 }
-const fora = new Set(); // fases descartadas nesta rodada
+const fora = new Set(args.level ? [] : hist.slice(-25).map((h) => h.level)); // nunca repete a fase dos últimos 25 vídeos; aqui entram também as descartadas nesta rodada
+const descartadas = fora.size;
 const menosUsada = (todas) => { const ids = todas.filter((i) => !fora.has(i)); const min = Math.min(...ids.map((i) => usos[i] || 0)); return pick(ids.filter((i) => (usos[i] || 0) === min)); };
 
 function sortear() {
@@ -75,9 +76,9 @@ for (let i = 0; i < 200 && used.has(key(cfg)) && !args.teams; i++) cfg = sortear
 let corrida = null;
 while (!args.dry && !corrida) {
   console.log(`Procurando corrida na fase ${cfg.levelName}…`);
-  corrida = await melhorSeed({ level: cfg.level, count: cfg.teams.length, n: Number(args.best) || 160, start: 1 + rand(900000), lotes: args.level ? 6 : 2 });
+  corrida = await melhorSeed({ level: cfg.level, count: cfg.teams.length, n: Number(args.best) || 160, start: 1 + rand(900000), lotes: args.level ? 6 : 2, maxT: args.level ? Infinity : 85 });
   if (corrida) { console.log(`Melhor corrida (${corrida.aceitas} aceitas em ${corrida.testadas}): ${resumo(corrida)}`); break; }
-  if (args.level || fora.size > 12) { console.error('Nenhuma corrida cumpriu a regra das trocas de líder. Vídeo NÃO gerado.'); process.exit(3); }
+  if (args.level || fora.size - descartadas > 12) { console.error('Nenhuma corrida cumpriu as regras (trocas de líder no final e até 85s). Vídeo NÃO gerado.'); process.exit(3); }
   fora.add(cfg.level); cfg = sortear();
   for (let i = 0; i < 200 && used.has(key(cfg)) && !args.teams; i++) cfg = sortear();
 }
