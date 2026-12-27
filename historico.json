@@ -162,5 +162,110 @@
     "seed": 190957,
     "winner": "amarelo",
     "arquivo": "videos/20261227-1605-pocos.mp4"
+  },
+  {
+    "data": "2026-12-27T16:17:18.371Z",
+    "category": "cores",
+    "level": "escada",
+    "teams": [
+      "vermelho",
+      "amarelo",
+      "azul",
+      "verde"
+    ],
+    "crests": [
+      "leverkusen",
+      "lyon",
+      "marseille",
+      "real-madrid"
+    ],
+    "theme": "concreto",
+    "seed": 777479,
+    "winner": "amarelo",
+    "arquivo": "videos/20261227-1611-escada.mp4"
+  },
+  {
+    "data": "2026-12-27T16:23:41.701Z",
+    "category": "cores",
+    "level": "gaiola",
+    "teams": [
+      "vermelho",
+      "verde",
+      "azul",
+      "amarelo"
+    ],
+    "crests": [
+      "lyon",
+      "marseille",
+      "roma",
+      "real-madrid"
+    ],
+    "theme": "concreto",
+    "seed": 869893,
+    "winner": "amarelo",
+    "arquivo": "videos/20261227-1617-gaiola.mp4"
+  },
+  {
+    "data": "2026-12-27T16:29:17.864Z",
+    "category": "cores",
+    "level": "galeria",
+    "teams": [
+      "vermelho",
+      "amarelo",
+      "verde",
+      "azul"
+    ],
+    "crests": [
+      "milan",
+      "dortmund",
+      "chelsea",
+      "juventus"
+    ],
+    "theme": "concreto",
+    "seed": 432144,
+    "winner": "azul",
+    "arquivo": "videos/20261227-1623-galeria.mp4"
+  },
+  {
+    "data": "2026-12-27T16:33:53.330Z",
+    "category": "cores",
+    "level": "coroa",
+    "teams": [
+      "vermelho",
+      "amarelo",
+      "azul",
+      "verde"
+    ],
+    "crests": [
+      "bayern",
+      "tottenham",
+      "man-city",
+      "real-madrid"
+    ],
+    "theme": "concreto",
+    "seed": 601600,
+    "winner": "verde",
+    "arquivo": "videos/20261227-1629-coroa.mp4"
+  },
+  {
+    "data": "2026-12-27T16:38:47.888Z",
+    "category": "cores",
+    "level": "gen-2",
+    "teams": [
+      "azul",
+      "amarelo",
+      "verde",
+      "vermelho"
+    ],
+    "crests": [
+      "tottenham",
+      "atletico-madrid",
+      "man-city",
+      "real-madrid"
+    ],
+    "theme": "concreto",
+    "seed": 789726,
+    "winner": "amarelo",
+    "arquivo": "videos/20261227-1634-gen-2.mp4"
   }
 ]

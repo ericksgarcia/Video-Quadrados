@@ -1531,5 +1531,60 @@
     "chave_r2": "aprendendo-facil/pendentes/20261227-1605-pocos.mp4",
     "capa_ms": 1200,
     "status": "scheduled"
+  },
+  {
+    "slug": "20261227-1611-escada",
+    "rede": "instagram",
+    "post_id": "6b313a157b4f623d92802305",
+    "canal": "disputadostimes",
+    "agendado": "2026-12-28T11:00:00.000Z",
+    "link": "https://pub-cd071ac800384b009eaf3ddab42583fe.r2.dev/aprendendo-facil/pendentes/20261227-1611-escada.mp4",
+    "chave_r2": "aprendendo-facil/pendentes/20261227-1611-escada.mp4",
+    "capa_ms": 1200,
+    "status": "scheduled"
+  },
+  {
+    "slug": "20261227-1617-gaiola",
+    "rede": "instagram",
+    "post_id": "6b313b967b4f623d92811216",
+    "canal": "disputadostimes",
+    "agendado": "2026-12-28T15:00:00.000Z",
+    "link": "https://pub-cd071ac800384b009eaf3ddab42583fe.r2.dev/aprendendo-facil/pendentes/20261227-1617-gaiola.mp4",
+    "chave_r2": "aprendendo-facil/pendentes/20261227-1617-gaiola.mp4",
+    "capa_ms": 1200,
+    "status": "scheduled"
+  },
+  {
+    "slug": "20261227-1623-galeria",
+    "rede": "instagram",
+    "post_id": "6b313ce4cd21efd262a2bc82",
+    "canal": "disputadostimes",
+    "agendado": "2026-12-28T19:00:00.000Z",
+    "link": "https://pub-cd071ac800384b009eaf3ddab42583fe.r2.dev/aprendendo-facil/pendentes/20261227-1623-galeria.mp4",
+    "chave_r2": "aprendendo-facil/pendentes/20261227-1623-galeria.mp4",
+    "capa_ms": 1200,
+    "status": "scheduled"
+  },
+  {
+    "slug": "20261227-1629-coroa",
+    "rede": "instagram",
+    "post_id": "6b313df7463a1e3678747692",
+    "canal": "disputadostimes",
+    "agendado": "2026-12-28T23:00:00.000Z",
+    "link": "https://pub-cd071ac800384b009eaf3ddab42583fe.r2.dev/aprendendo-facil/pendentes/20261227-1629-coroa.mp4",
+    "chave_r2": "aprendendo-facil/pendentes/20261227-1629-coroa.mp4",
+    "capa_ms": 1200,
+    "status": "scheduled"
+  },
+  {
+    "slug": "20261227-1634-gen-2",
+    "rede": "instagram",
+    "post_id": "6b313f1e3e18cd5004c3934f",
+    "canal": "disputadostimes",
+    "agendado": "2026-12-29T11:00:00.000Z",
+    "link": "https://pub-cd071ac800384b009eaf3ddab42583fe.r2.dev/aprendendo-facil/pendentes/20261227-1634-gen-2.mp4",
+    "chave_r2": "aprendendo-facil/pendentes/20261227-1634-gen-2.mp4",
+    "capa_ms": 1200,
+    "status": "scheduled"
   }
 ]
