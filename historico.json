@@ -477,5 +477,131 @@
     "seed": 343076,
     "winner": "azul",
     "arquivo": "videos/20261227-1725-gen-23.mp4"
+  },
+  {
+    "data": "2026-12-27T17:35:18.343Z",
+    "category": "cores",
+    "level": "degraus",
+    "teams": [
+      "vermelho",
+      "amarelo",
+      "verde",
+      "azul"
+    ],
+    "crests": [
+      "roma",
+      "tottenham",
+      "real-madrid",
+      "man-city"
+    ],
+    "theme": "concreto",
+    "seed": 149074,
+    "winner": "vermelho",
+    "arquivo": "videos/20261227-1729-degraus.mp4"
+  },
+  {
+    "data": "2026-12-27T17:40:14.183Z",
+    "category": "cores",
+    "level": "corredor",
+    "teams": [
+      "vermelho",
+      "verde",
+      "azul",
+      "amarelo"
+    ],
+    "crests": [
+      "atletico-madrid",
+      "napoli",
+      "psg",
+      "real-madrid"
+    ],
+    "theme": "concreto",
+    "seed": 622352,
+    "winner": "vermelho",
+    "arquivo": "videos/20261227-1735-corredor.mp4"
+  },
+  {
+    "data": "2026-12-27T17:44:58.107Z",
+    "category": "cores",
+    "level": "serra",
+    "teams": [
+      "vermelho",
+      "azul",
+      "amarelo",
+      "verde"
+    ],
+    "crests": [
+      "atletico-madrid",
+      "dortmund",
+      "inter",
+      "man-city"
+    ],
+    "theme": "concreto",
+    "seed": 888910,
+    "winner": "amarelo",
+    "arquivo": "videos/20261227-1740-serra.mp4"
+  },
+  {
+    "data": "2026-12-27T17:49:49.557Z",
+    "category": "cores",
+    "level": "gen-54",
+    "teams": [
+      "azul",
+      "vermelho",
+      "amarelo",
+      "verde"
+    ],
+    "crests": [
+      "milan",
+      "lyon",
+      "juventus",
+      "man-city"
+    ],
+    "theme": "concreto",
+    "seed": 350561,
+    "winner": "amarelo",
+    "arquivo": "videos/20261227-1745-gen-54.mp4"
+  },
+  {
+    "data": "2026-12-27T17:55:58.426Z",
+    "category": "cores",
+    "level": "portais",
+    "teams": [
+      "amarelo",
+      "verde",
+      "vermelho",
+      "azul"
+    ],
+    "crests": [
+      "man-united",
+      "lyon",
+      "marseille",
+      "real-madrid"
+    ],
+    "theme": "concreto",
+    "seed": 732054,
+    "winner": "vermelho",
+    "arquivo": "videos/20261227-1750-portais.mp4"
+  },
+  {
+    "data": "2026-12-27T18:01:12.257Z",
+    "category": "cores",
+    "level": "gen-13",
+    "teams": [
+      "amarelo",
+      "azul",
+      "verde",
+      "vermelho"
+    ],
+    "crests": [
+      "napoli",
+      "juventus",
+      "leverkusen",
+      "dortmund"
+    ],
+    "theme": "concreto",
+    "seed": 46068,
+    "winner": "verde",
+    "arquivo": "videos/20261227-1756-gen-13.mp4"
   }
 ]
