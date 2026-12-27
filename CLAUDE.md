@@ -655,7 +655,7 @@ Opções: `--capa-s 1.2`, `--quando 2026-11-07T11:50` (Brasília), `--agora`. Co
 - Legenda: o `--legenda` aceita um `.txt` ou o próprio texto; sem ele, usa `VIDEO.txt` ao lado do vídeo (o `npm run novo` já
   escreve esse `.txt`). Se faltar vídeo ou legenda, o script para e diz qual.
 
-## Vídeos hipnóticos — `tools/hipno/` (27/12/2026, pedido do dono; AMOSTRAS: só publicar se ele aprovar)
+## Vídeos hipnóticos — `tools/hipno/` (27/12/2026, pedido do dono; AMOSTRAS. O dono viu e decidiu: fazer SÓ a disputa de clubes; não produzir nem publicar estes sem ele pedir)
 
 - `node tools/hipno/render.mjs <aneis|mandala|caos|flor> [saida.mp4]` (~5 min; `--fotos 1,5` só tira quadros). Cenas em `cenas.js` (cada quadro
   desenhado sozinho, sem estado), som casado com os eventos em `som.mjs`. `aneis` = bola fugindo de 15 anéis; `mandala` = bolas em ritmos

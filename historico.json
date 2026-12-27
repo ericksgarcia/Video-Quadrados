@@ -267,5 +267,47 @@
     "seed": 789726,
     "winner": "amarelo",
     "arquivo": "videos/20261227-1634-gen-2.mp4"
+  },
+  {
+    "data": "2026-12-27T16:43:01.353Z",
+    "category": "cores",
+    "level": "gen-47",
+    "teams": [
+      "azul",
+      "verde",
+      "vermelho",
+      "amarelo"
+    ],
+    "crests": [
+      "real-madrid",
+      "barcelona",
+      "juventus",
+      "marseille"
+    ],
+    "theme": "concreto",
+    "seed": 524270,
+    "winner": "verde",
+    "arquivo": "videos/20261227-1639-gen-47.mp4"
+  },
+  {
+    "data": "2026-12-27T16:48:33.909Z",
+    "category": "cores",
+    "level": "gen-57",
+    "teams": [
+      "vermelho",
+      "azul",
+      "amarelo",
+      "verde"
+    ],
+    "crests": [
+      "barcelona",
+      "chelsea",
+      "juventus",
+      "real-madrid"
+    ],
+    "theme": "concreto",
+    "seed": 427941,
+    "winner": "azul",
+    "arquivo": "videos/20261227-1643-gen-57.mp4"
   }
 ]
