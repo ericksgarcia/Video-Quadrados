@@ -1735,5 +1735,27 @@
     "chave_r2": "aprendendo-facil/pendentes/20261229-1205-teto.mp4",
     "capa_ms": 1200,
     "status": "scheduled"
+  },
+  {
+    "slug": "20261229-1231-xadrez",
+    "rede": "instagram",
+    "post_id": "6b33d38a816c717eb72ac1bf",
+    "canal": "disputadostimes",
+    "agendado": "2026-12-31T19:00:00.000Z",
+    "link": "https://pub-cd071ac800384b009eaf3ddab42583fe.r2.dev/aprendendo-facil/pendentes/20261229-1231-xadrez.mp4",
+    "chave_r2": "aprendendo-facil/pendentes/20261229-1231-xadrez.mp4",
+    "capa_ms": 1200,
+    "status": "scheduled"
+  },
+  {
+    "slug": "20261229-1359-gen-26",
+    "rede": "instagram",
+    "post_id": "6b33d394929979eff74de259",
+    "canal": "disputadostimes",
+    "agendado": "2026-12-31T23:00:00.000Z",
+    "link": "https://pub-cd071ac800384b009eaf3ddab42583fe.r2.dev/aprendendo-facil/pendentes/20261229-1359-gen-26.mp4",
+    "chave_r2": "aprendendo-facil/pendentes/20261229-1359-gen-26.mp4",
+    "capa_ms": 1200,
+    "status": "scheduled"
   }
 ]
