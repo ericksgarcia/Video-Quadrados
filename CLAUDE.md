@@ -678,6 +678,8 @@ Buffer e `reserva.json` estão VAZIAS de propósito. **Não produzir em série, 
   inclina no movimento e deixa **tinta do clube no gramado**. Tijolo de cor traz o escudo do dono. Massa = triturador de aço com dentes e
   frente em brasa. Eliminado estilhaça. Cadeado na saída, chave no dono, coroa no líder (atrás do escudo, para não tapar).
 - Câmera em perspectiva: `fitCamera` põe o mapa inteiro na área segura; nos closes ela inclina e gira um pouco. `solta: true` no diretor.
+- Planos próximos são emendados (`ponte` no diretor) para a câmera não abrir e fechar várias vezes; a torcida é escura de propósito. Rode sempre
+  `python3 tools/hipno/flash.py video.mp4` (limite 25%): a 1ª versão do piloto dava 58% só pela câmera passando sobre a torcida clara.
 - Pós-produção em `postInit`: brilho (bloom), cor de cinema, vinheta, holofote na câmera lenta. Escudos não podem estourar para o branco.
 - Som de estádio (`torcida` em `src/audio.js`): murmúrio, grito nas viradas/fuga, "ooh" nas facadas, explosão na chegada, apito no início.
 - Render ~15 min por vídeo nesta máquina (sem placa de vídeo; ~0,23 s por quadro com 4 janelas). Quadros de aquecimento não são desenhados

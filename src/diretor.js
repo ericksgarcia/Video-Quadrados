@@ -60,6 +60,14 @@ export function planeja(game, { fps = 60, camera = true, solta = false } = {}) {
       tremor.push([fT, 12]);
     }
   }
+  // planos próximos: em vez de abrir e fechar o zoom várias vezes (cansa e cintila), a câmera segue perto e desliza de um para o outro
+  if (solta) {
+    const L = planos.filter((s) => s.nome !== 'abertura' && s.nome !== 'reta').sort((m, n) => m.a - n.a);
+    for (let i = 1; i < L.length; i++) {
+      const m = L[i - 1], n = L[i], vao = n.a - m.b; if (vao <= 0.2 || vao > 3.2) continue;
+      planos.push({ nome: 'ponte', a: m.b, b: n.a, in: 0.3, out: 0.3, z: Math.min(m.z, n.z, 1.4), v: 1, p: 0.5, foco: (t) => { const k = smooth((t - m.b) / vao), f = m.foco(t), g = n.foco(t); return [f[0] + (g[0] - f[0]) * k, f[1] + (g[1] - f[1]) * k]; } });
+    }
+  }
   const vel = (t) => planos.reduce((m, s) => Math.min(m, 1 + (s.v - 1) * peso(s, t)), 1);
 
   // ---- 2ª passada: um registro por quadro do vídeo
@@ -79,7 +87,7 @@ export function planeja(game, { fps = 60, camera = true, solta = false } = {}) {
     if (!solto) X = clamp(X, Math.min(CX, X0 + hw * F), Math.max(CX, X1 - hw * F));
     if (!solto) Y = clamp(Y, Math.min(CY, Y0 + hh * F), Math.max(CY, Y1 - hh * F));
     if (z == null) { z = zz; x = X; y = Y; }
-    const k = 1 - Math.exp(-11 / fps); z += (zz - z) * k; x += (X - x) * k; y += (Y - y) * k;
+    const k = 1 - Math.exp(-(solta ? 6.5 : 11) / fps); z += (zz - z) * k; x += (X - x) * k; y += (Y - y) * k;
     if (Math.abs(z - 1) < 0.002) { z = 1; x = CX; y = CY; }
     // impacto na tela: vibração curtinha, no tempo do vídeo
     let sx = 0, sy = 0;
@@ -98,5 +106,5 @@ export function planeja(game, { fps = 60, camera = true, solta = false } = {}) {
   const events = ev.map((e) => ({ ...e, t: toOut(e.t) }));
   for (const s of planos) if (s.v < 0.45) events.push({ t: toOut(s.a - s.in * 0.7), name: 'slowmo', p: { dur: toOut(s.b + s.out * 0.5) - toOut(s.a - s.in * 0.7), final: s.nome === 'chegada' } });
   events.sort((a, b) => a.t - b.t);
-  return { frames: q, events, stats, duration: q.length / fps, planos: planos.map((s) => ({ nome: s.nome, em: +toOut(s.a).toFixed(1) })).sort((a, b) => a.em - b.em) };
+  return { frames: q, events, stats, duration: q.length / fps, planos: planos.filter((s) => s.nome !== 'ponte').map((s) => ({ nome: s.nome, em: +toOut(s.a).toFixed(1) })).sort((a, b) => a.em - b.em) };
 }

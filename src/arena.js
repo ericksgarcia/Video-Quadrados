@@ -257,7 +257,7 @@ export class RendererArena extends Renderer {
     }
   }
 
-  // ------------------------------------------------------------ arquibancadas com a torcida dos 4 clubes
+  // ------------------------------------------------------------ arquibancadas com a torcida dos 4 clubes (escura de propósito: clara, rouba a atenção e cintila quando a câmera anda; confira com tools/hipno/flash.py)
   stadium(rnd) {
     const S = this.scene, hx = this.hx, hz = this.hz, dark = new T.MeshLambertMaterial({ color: '#1d2740' });
     const gr = new T.Mesh(new T.PlaneGeometry(90, 90), new T.MeshLambertMaterial({ color: '#0d1420' })); gr.rotation.x = -Math.PI / 2; gr.position.y = -0.05; gr.receiveShadow = true; S.add(gr);
@@ -270,9 +270,9 @@ export class RendererArena extends Renderer {
     }
     for (const lado of [-1, 1]) for (let k = 0; k < 7; k++) for (let z = -hz; z < hz; z += 0.4) { const x = lado * (hx + 0.6 + k * 0.44), y = 0.15 + k * sobe * 0.6; seats.push({ x: x + (rnd() - 0.5) * 0.1, y, z: z + (rnd() - 0.5) * 0.1, t: clamp(Math.floor(((z + hz) / (2 * hz)) * n), 0, n - 1), lado: lado * 2 }); }
     const parts = [new T.BoxGeometry(0.27, 0.32, 0.17).translate(0, 0.2, 0)]; for (const s of [-1, 1]) parts.push(new T.BoxGeometry(0.075, 0.27, 0.075).translate(0, 0.13, 0).rotateZ(-s * 0.35).translate(s * 0.15, 0.3, 0));
-    this.fb = new T.InstancedMesh(T.mergeGeometries(parts), new T.MeshLambertMaterial(), seats.length); this.fh = new T.InstancedMesh(new T.IcosahedronGeometry(0.105, 1).translate(0, 0.48, 0), new T.MeshLambertMaterial(), seats.length);
+    this.fb = new T.InstancedMesh(T.mergeGeometries(parts), new T.MeshLambertMaterial({ color: '#8c8f9c' }), seats.length); this.fh = new T.InstancedMesh(new T.IcosahedronGeometry(0.105, 1).translate(0, 0.48, 0), new T.MeshLambertMaterial({ color: '#9c98a0' }), seats.length);
     const pele = ['#f0c7a2', '#d9a06f', '#8d5a3a', '#5d3a26', '#e6b38a'], C = new T.Color();
-    seats.forEach((s, i) => { s.f = rnd() * 6.28; s.v = 0.75 + rnd() * 0.5; const v = rnd(), base = this.colorOf(s.t); this.fb.setColorAt(i, C.set(v < 0.62 ? base : v < 0.8 ? shade(base, 0.35) : v < 0.93 ? '#f1f3f7' : '#2a3142')); this.fh.setColorAt(i, C.set(pele[Math.floor(rnd() * 5)])); });
+    seats.forEach((s, i) => { s.f = rnd() * 6.28; s.v = 0.75 + rnd() * 0.5; const v = rnd(), base = this.colorOf(s.t); this.fb.setColorAt(i, C.set(v < 0.62 ? base : v < 0.8 ? shade(base, 0.35) : v < 0.88 ? '#aab2c4' : '#2a3142')); this.fh.setColorAt(i, C.set(pele[Math.floor(rnd() * 5)])); });
     for (const m of [this.fb, this.fh]) { m.frustumCulled = false; S.add(m); } this.seats = seats;
     // bandeirões
     this.flags = [];
@@ -289,7 +289,7 @@ export class RendererArena extends Renderer {
     this.seats.forEach((s, i) => { const e = this.fans[s.t], j = Math.abs(Math.sin(t * 5.2 * s.v + s.f)) * 0.3 * e; const sw = Math.sin(t * 2.3 * s.v + s.f) * 0.12; M.makeRotationZ(sw * (0.4 + e)); const g0 = (this._gi ||= { 1: Math.PI, 2: -Math.PI / 2, '-2': Math.PI / 2, '-1': 0 })[s.lado]; if (g0) M.multiply((this._gm ||= {})[s.lado] ||= new T.Matrix4().makeRotationY(g0)); M.scale(this._es ||= new T.Vector3(1.2, 1.2, 1.2)); M.setPosition(s.x, s.y + j, s.z); this.fb.setMatrixAt(i, M); this.fh.setMatrixAt(i, M); });
     this.fb.instanceMatrix.needsUpdate = this.fh.instanceMatrix.needsUpdate = true;
     for (const f of this.flags) { const e = this.fans[f.i], a = f.geo.attributes.position; for (let k = 0; k < a.count; k++) a.setZ(k, Math.sin(a.getX(k) * 3 - t * 7 + f.f) * 0.11 * (a.getX(k) + 1.3)); a.needsUpdate = true; f.geo.computeVertexNormals(); f.m.position.y = f.y + 0.35 * e; f.m.position.x = f.x + Math.sin(t * 2.6 + f.f) * 0.25 * e; f.m.rotation.z = Math.sin(t * 2.6 + f.f) * 0.16 * (0.3 + e); }
-    if (Math.random() < (w ? 40 : 9) * dt) { const s = this.seats[Math.floor(Math.random() * this.seats.length)]; this.add3({ k: 'g', x: s.x, y: s.y + 0.6, z: s.z, r: 0.8, c: '#ffffff', life: 0.14, a: 1.4 }); } // flash de celular
+    if (Math.random() < (w ? 40 : 9) * dt) { const s = this.seats[Math.floor(Math.random() * this.seats.length)]; this.add3({ k: 'g', x: s.x, y: s.y + 0.6, z: s.z, r: 0.6, c: '#ffffff', life: 0.14, a: 0.9 }); } // flash de celular
   }
 
   // ------------------------------------------------------------ os quadrados
@@ -329,7 +329,7 @@ export class RendererArena extends Renderer {
       c.h.position.set(this.X(r.x), S / 2 + 0.03 + s.h + (pop - 1) * 0.6, this.Z(r.y)); c.h.rotation.set(s.rx, s.ry + (W0 && W0.i === r.i ? Math.sin(W0.t * 9) * 0.25 : 0), s.rz);
       c.h.scale.set(S * (hor ? 1 - q : 1 + q * 0.6) * pop, S * (1 + q * 0.5) * pop, S * (hor ? 1 + q * 0.6 : 1 - q) * pop);
       c.mat.emissiveIntensity = 0.08 + (r.squash > 0.4 ? (r.squash - 0.4) * 0.7 : 0);
-      const pg = r.knife ? 0.75 + 0.25 * Math.sin(this.time * 9) : 0; c.glow.material.color.copy(r.knife ? new T.Color('#ff2a1a') : this.viv[r.i]); c.glow.material.opacity = (0.5 + pg * 0.45) * (W0 ? 0.4 : 1); c.glow.position.set(this.X(r.x), 0.045 + r.i * 0.002, this.Z(r.y)); c.glow.scale.setScalar(S * (3 + pg * 1.2));
+      const pg = r.knife ? 0.75 + 0.25 * Math.sin(this.time * 9) : 0; c.glow.material.color.copy(r.knife ? new T.Color('#ff2a1a') : this.viv[r.i]); c.glow.material.opacity = (0.34 + pg * 0.4) * (W0 ? 0.4 : 1); c.glow.position.set(this.X(r.x), 0.045 + r.i * 0.002, this.Z(r.y)); c.glow.scale.setScalar(S * (3 + pg * 1.2));
       // rastro
       let tr = this.trails.get(r.i); if (!tr || tr.reset !== r.trailReset) { tr = []; tr.reset = r.trailReset; this.trails.set(r.i, tr); }
       if (r.state === 'alive') { tr.unshift([this.X(r.x), this.Z(r.y), this.time]); while (tr.length > 2 && this.time - tr[tr.length - 1][2] > 0.62) tr.pop(); } else tr.length = Math.max(0, tr.length - 3);
@@ -417,7 +417,7 @@ export class RendererArena extends Renderer {
   poeira(x, y, z, vx, vz, c, r = 0.5, a = 0.45) { this.add3({ k: 'p', x, y, z, vx, vy: 0.5, vz, c, r, a, life: 0.7 }); }
   cacos(x, y, z, n, c, s = 0.17, v = 4) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, q = v * (0.25 + Math.random()); this.add3({ k: 'c', x: x + (Math.random() - 0.5) * 0.6, y: y * (0.4 + Math.random()), z: z + (Math.random() - 0.5) * 0.6, vx: Math.cos(a) * q, vy: 2.5 + Math.random() * v, vz: Math.sin(a) * q, c, r: s * (0.5 + Math.random()), life: 1 + Math.random() * 0.8, a1: Math.random() * 6, a2: Math.random() * 6, w1: (Math.random() - 0.5) * 22, w2: (Math.random() - 0.5) * 22 }); } }
   onda(x, z, r, c, life = 0.5, a = 1) { this.add3({ k: 'w', x, z, r, c, life, a }); }
-  brilho(x, y, z, r, c, life = 0.35, a = 1) { this.add3({ k: 'g', x, y, z, r, c, life, a }); }
+  brilho(x, y, z, r, c, life = 0.35, a = 1) { this.add3({ k: 'g', x, y, z, r, c, life, a: a * 0.55 }); } // contido: brilho forte lava o escudo
   estrela(x, y, z, r) { this.add3({ k: 'g', x: x + (Math.random() - 0.5) * r * 2, y: y + (Math.random() - 0.3) * r, z: z + (Math.random() - 0.5) * r * 2, r: 0.28, c: '#ffe08a', life: 0.45, a: 1.3, vy: 0.6 }); }
   drawFx(dt) {
     const Mx = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), P = new T.Vector3(), S = new T.Vector3(), C = new T.Color(), cq = this.cam3.quaternion, flat = new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0)), n = { g: 0, s: 0, p: 0, w: 0, c: 0, f: 0 }, I = { g: this.iG, s: this.iS, p: this.iP, w: this.iW, c: this.iC, f: this.iF };
