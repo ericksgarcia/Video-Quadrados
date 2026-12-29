@@ -8,6 +8,7 @@ Uso:
   python3 publicar.py VIDEO.mp4 --legenda L.txt   agenda no Instagram (próximo horário livre)
       [--capa-s 1.2] [--quando AAAA-MM-DDTHH:MM] [--agora]
   python3 publicar.py --guarda VIDEO.mp4          sobe para o R2 e guarda na reserva (reserva.json), sem postar
+  python3 publicar.py --rotina                    (tarefa automática) confere erros e completa a fila com a reserva
   python3 publicar.py --completa [--agora]        enche a fila (meta 10) com a reserva; --agora posta só 1, já
   python3 publicar.py --status SLUG               status dos posts do vídeo
   python3 publicar.py --lista                     o que está em pendentes/ e enviados/ no R2
@@ -568,6 +569,32 @@ def tira_da_reserva(quando, ids):
     print(f'{x["slug"]}: post {p["id"]} {p.get("status")}  {"AGORA" if quando is None else br(quando)}')
 
 
+def cmd_rotina():
+    """Rotina automática (tarefa agendada, sem ninguém pedir): confere erros, completa a fila com a reserva e avisa se está acabando.
+    Pergunta ao Buffer o que já existe lá: vídeo que já virou post nunca é agendado de novo, mesmo com o reserva.json atrasado no git."""
+    ids = canais([REDE_FILA])
+    q = '''query($o: OrganizationId!, $c: [ChannelId!]){ posts(first: 100, input:{organizationId:$o, filter:{channelIds:$c,
+      status:[scheduled, sending, sent, error]}, sort:[{field:dueAt, direction:desc}]}) { edges { node { %s text assets { source } } } } }''' % POST_CAMPOS
+    posts = [e['node'] for e in gql_ok(q, {'o': BUFFER_ORG, 'c': [ids[REDE_FILA]]})['posts']['edges']]
+    limite = datetime.now(timezone.utc) - timedelta(days=2)
+    for p in posts:
+        if p['status'] == 'error' and p.get('dueAt') and dt(p['dueAt']) > limite:
+            print(f'ATENÇÃO: post com ERRO {p["id"]} ({br(dt(p["dueAt"]))}): {(p.get("error") or {}).get("message")}')
+    fontes = ' '.join(a.get('source') or '' for p in posts for a in p.get('assets') or [])
+    textos = {p['text'].strip() for p in posts}
+    res = le_reserva()
+    livres = [x for x in res if x['slug'] + '.mp4' not in fontes and x['legenda'].strip() not in textos]
+    if len(livres) != len(res):
+        print(f'{len(res) - len(livres)} vídeo(s) da reserva já estavam no Buffer: retirados da reserva.')
+        RESERVA.write_text(json.dumps(livres, ensure_ascii=False, indent=2) + '\n')
+    if livres:
+        cmd_completa()
+    n, r = len(posts_agendados(ids[REDE_FILA])), len(le_reserva())
+    print(f'RESUMO: {n} agendado(s), {r} na reserva; dá para ~{(n + r) / len(HORARIOS):.1f} dias.')
+    if r < 2 * len(HORARIOS):
+        print('AVISO: reserva acabando, hora de fazer vídeos novos.')
+
+
 def cmd_completa(agora=False):
     """Enche a fila do Instagram até META_FILA com os vídeos da reserva; com --agora, posta só o 1º imediatamente."""
     ids = canais([REDE_FILA])
@@ -601,6 +628,7 @@ def main():
     ap.add_argument('--reenvia', metavar='SLUG')
     ap.add_argument('--edita', metavar='SLUG')
     ap.add_argument('--guarda', metavar='VIDEO', help='sobe para o R2 e guarda na reserva, sem postar')
+    ap.add_argument('--rotina', action='store_true', help='tarefa automática: confere erros e completa a fila com a reserva')
     ap.add_argument('--completa', action='store_true', help='enche a fila com a reserva (com --agora: posta 1 já)')
     a = ap.parse_args()
     if a.fila:
@@ -609,6 +637,8 @@ def main():
         cmd_status(a.status)
     elif a.guarda:
         cmd_guarda(a.guarda, a.legenda)
+    elif a.rotina:
+        cmd_rotina()
     elif a.completa:
         cmd_completa(a.agora)
     elif a.lista:

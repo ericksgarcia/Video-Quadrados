@@ -56,6 +56,14 @@ const fora = new Set(args.level ? [] : hist.slice(-25).map((h) => h.level)); // 
 const descartadas = fora.size;
 const menosUsada = (todas) => { const ids = todas.filter((i) => !fora.has(i)); const min = Math.min(...ids.map((i) => usos[i] || 0)); return pick(ids.filter((i) => (usos[i] || 0) === min)); };
 
+// clubes equilibrados: entre 60 sorteios válidos fica o que usa os clubes menos vistos nos últimos 40 vídeos (sem isso, Juventus e Real saíam em quase todos)
+const vistos = {};
+for (const h of hist.slice(-40)) for (const id of h.crests || []) vistos[id] = (vistos[id] || 0) + 1;
+function escudosEquilibrados(n) {
+  const nota = (ids) => ids.reduce((s, id) => s + (vistos[id] || 0) ** 2, 0) + rand(20);
+  return Array.from({ length: 60 }, () => pickCrests(CRESTLIB, n, () => rand(1e9) / 1e9).map((c) => c.id)).sort((a, b) => nota(a) - nota(b))[0];
+}
+
 function sortear() {
   // padrão: quadrados só de cor (estilo das referências)
   const category = args.category || 'cores';
@@ -67,7 +75,7 @@ function sortear() {
   const pool = category === 'cores' ? CORES : category === 'clubes' ? CLUBES_POP : SELECOES_POP;
   const teams = args.teams ? String(args.teams).split(',') : shuffle(pool).slice(0, count);
   const theme = args.theme || 'concreto'; // paleta Concreto (prensa), escolhida pelo usuário
-  const crests = args['no-crests'] ? undefined : args.crests ? String(args.crests).split(',') : pickCrests(CRESTLIB, teams.length, () => rand(1e9) / 1e9).map((c) => c.id);
+  const crests = args['no-crests'] ? undefined : args.crests ? String(args.crests).split(',') : escudosEquilibrados(teams.length);
   return { category, level: level.id, levelName: level.name, teams, theme, crests };
 }
 
