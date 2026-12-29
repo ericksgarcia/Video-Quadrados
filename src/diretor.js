@@ -62,7 +62,7 @@ export function planeja(game, { fps = 60, camera = true, solta = false } = {}) {
   }
   // planos próximos: em vez de abrir e fechar o zoom várias vezes (cansa e cintila), a câmera segue perto e desliza de um para o outro
   if (solta) {
-    for (const p of planos) if (['saida', 'item', 'virada'].includes(p.nome)) { p.in *= 1.5; p.out *= 2; p.z = 1 + (p.z - 1) * (p.nome === 'item' ? 0.5 : p.nome === 'saida' ? 0.8 : 1); } // câmera sem pressa: correr sobre as faixas do gramado cintilava (tools/hipno/flash.py)
+    for (const p of planos) if (['saida', 'item', 'virada', 'facada', 'esmagado'].includes(p.nome)) { p.in *= 1.5; p.out *= 2; p.z = 1 + (p.z - 1) * (p.nome === 'item' ? 0.5 : p.nome === 'saida' ? 0.8 : 1); } // câmera sem pressa: correr sobre as faixas do gramado cintilava (tools/hipno/flash.py)
     const L = planos.filter((s) => s.nome !== 'abertura' && s.nome !== 'reta').sort((m, n) => m.a - n.a);
     for (let i = 1; i < L.length; i++) {
       const m = L[i - 1], n = L[i], vao = n.a - m.b; if (vao <= 0.2 || vao > 3.2) continue;

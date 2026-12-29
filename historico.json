@@ -855,5 +855,110 @@
     "seed": 623296,
     "winner": "amarelo",
     "arquivo": "videos/20261229-1248-bolsao.mp4"
+  },
+  {
+    "data": "2026-12-29T13:27:17.059Z",
+    "category": "cores",
+    "level": "gen-24",
+    "teams": [
+      "vermelho",
+      "azul",
+      "verde",
+      "amarelo"
+    ],
+    "crests": [
+      "inter",
+      "real-madrid",
+      "barcelona",
+      "juventus"
+    ],
+    "theme": "concreto",
+    "seed": 565775,
+    "winner": "vermelho",
+    "arquivo": "videos/20261229-1306-gen-24.mp4"
+  },
+  {
+    "data": "2026-12-29T13:42:16.637Z",
+    "category": "cores",
+    "level": "gen-48",
+    "teams": [
+      "amarelo",
+      "vermelho",
+      "verde",
+      "azul"
+    ],
+    "crests": [
+      "roma",
+      "chelsea",
+      "juventus",
+      "marseille"
+    ],
+    "theme": "concreto",
+    "seed": 66021,
+    "winner": "azul",
+    "arquivo": "videos/20261229-1327-gen-48.mp4"
+  },
+  {
+    "data": "2026-12-29T13:59:19.841Z",
+    "category": "cores",
+    "level": "cortina",
+    "teams": [
+      "verde",
+      "azul",
+      "amarelo",
+      "vermelho"
+    ],
+    "crests": [
+      "lyon",
+      "bayern",
+      "man-city",
+      "real-madrid"
+    ],
+    "theme": "concreto",
+    "seed": 370535,
+    "winner": "vermelho",
+    "arquivo": "videos/20261229-1342-cortina.mp4"
+  },
+  {
+    "data": "2026-12-29T14:16:54.848Z",
+    "category": "cores",
+    "level": "gen-26",
+    "teams": [
+      "amarelo",
+      "vermelho",
+      "azul",
+      "verde"
+    ],
+    "crests": [
+      "lyon",
+      "atletico-madrid",
+      "real-madrid",
+      "juventus"
+    ],
+    "theme": "concreto",
+    "seed": 360528,
+    "winner": "verde",
+    "arquivo": "videos/20261229-1359-gen-26.mp4"
+  },
+  {
+    "data": "2026-12-29T14:34:23.473Z",
+    "category": "cores",
+    "level": "gen-30",
+    "teams": [
+      "vermelho",
+      "azul",
+      "verde",
+      "amarelo"
+    ],
+    "crests": [
+      "arsenal",
+      "psg",
+      "real-madrid",
+      "man-city"
+    ],
+    "theme": "concreto",
+    "seed": 318327,
+    "winner": "azul",
+    "arquivo": "videos/20261229-1417-gen-30.mp4"
   }
 ]

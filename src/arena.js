@@ -514,6 +514,7 @@ export class RendererArena extends Renderer {
     this.time += dt; const game = this.game, S = this.story, t = this.time, saiu = !S.lock || S.lock.openT != null, L = S.win ? S.win.i : saiu ? game.story?.lead : null;
     this.pinta(); if (this.pt.dirty) { this.pt.t.needsUpdate = true; this.pt.dirty = false; }
     this.led.lerp(L == null ? new T.Color('#5f93ff') : this.viv[L], amort(dt, 6)); this.ledMat.color.copy(this.led).multiplyScalar((L == null ? 1.35 : 1.7) + 0.35 * Math.sin(t * 3) + (S.win ? 0.35 * Math.sin(S.win.t * 9) : 0));
+    { const c = this.ledMat.color, l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; if (l > 0.42) c.multiplyScalar(0.42 / l); } // LED branco/amarelo claro demais cintilava quando a câmera andava
     const M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), V = new T.Vector3();
     for (const { o, list, g } of this.bk) { list.forEach((b, i) => { const v = b.cl.hp > 0, sh = (b.cl.shake || 0) * 0.05, s = v ? b.s * 0.965 : 0; g.setMatrixAt(i, M.compose(P.set(b.x + (Math.random() - 0.5) * sh, v ? HB / 2 : -5, b.z + (Math.random() - 0.5) * sh), Q, V.set(s, v ? HB : 0, s))); }); g.instanceMatrix.needsUpdate = true; if (o >= 0) g.material.emissiveIntensity = S.lock && S.lock.owner === o && !saiu ? 0.22 + 0.16 * Math.sin(t * 4) : 0.08; }
     this.drawCamera(); this.drawMassa(dt); this.drawPistoes(); this.drawCubos(dt); this.drawItens(dt); this.drawChegada(dt); this.drawTorcida(dt); this.drawFx(dt);

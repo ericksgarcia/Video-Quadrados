@@ -1331,13 +1331,13 @@ export class Game {
       return;
     }
     const timeout = rt > TIME_LIMIT || (this.winner && rt - this.winner.finishT > (endOnWin ? WIN_CELEBRATE : AFTER_WIN_LIMIT));
-    if ((alive === 0 || timeout) && !endScreen) {
+    if (((alive === 0 && !this.winner) || timeout) && !endScreen) { // se só sobrou o vencedor, a festa da chegada também aparece
       this.phase = 'done'; this.endT = this.t;
       this.emit('music', { on: false });
       this.emit('done');
       return;
     }
-    if (alive === 0 || timeout) {
+    if (endScreen && (alive === 0 || timeout)) {
       this.phase = 'results'; this.endT = this.t;
       this.emit('music', { on: false });
       this.emit('results', { winner: this.winner ? this.winner.i : null });
