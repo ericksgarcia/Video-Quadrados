@@ -1065,5 +1065,110 @@
     "seed": 277000,
     "winner": "verde",
     "arquivo": "videos/20261229-1812-grade.mp4"
+  },
+  {
+    "data": "2026-12-29T18:48:09.301Z",
+    "category": "cores",
+    "level": "meandro",
+    "teams": [
+      "amarelo",
+      "vermelho",
+      "azul",
+      "verde"
+    ],
+    "crests": [
+      "chelsea",
+      "man-united",
+      "juventus",
+      "man-city"
+    ],
+    "theme": "concreto",
+    "seed": 742510,
+    "winner": "verde",
+    "arquivo": "videos/20261229-1830-meandro.mp4"
+  },
+  {
+    "data": "2026-12-29T19:05:05.614Z",
+    "category": "cores",
+    "level": "pocos",
+    "teams": [
+      "vermelho",
+      "azul",
+      "amarelo",
+      "verde"
+    ],
+    "crests": [
+      "napoli",
+      "milan",
+      "real-madrid",
+      "psg"
+    ],
+    "theme": "concreto",
+    "seed": 782111,
+    "winner": "verde",
+    "arquivo": "videos/20261229-1848-pocos.mp4"
+  },
+  {
+    "data": "2026-12-29T19:19:28.688Z",
+    "category": "cores",
+    "level": "gen-50",
+    "teams": [
+      "amarelo",
+      "verde",
+      "azul",
+      "vermelho"
+    ],
+    "crests": [
+      "arsenal",
+      "tottenham",
+      "marseille",
+      "dortmund"
+    ],
+    "theme": "concreto",
+    "seed": 539014,
+    "winner": "vermelho",
+    "arquivo": "videos/20261229-1905-gen-50.mp4"
+  },
+  {
+    "data": "2026-12-29T19:35:05.761Z",
+    "category": "cores",
+    "level": "lamina",
+    "teams": [
+      "azul",
+      "verde",
+      "vermelho",
+      "amarelo"
+    ],
+    "crests": [
+      "man-city",
+      "inter",
+      "barcelona",
+      "juventus"
+    ],
+    "theme": "concreto",
+    "seed": 301840,
+    "winner": "vermelho",
+    "arquivo": "videos/20261229-1919-lamina.mp4"
+  },
+  {
+    "data": "2026-12-29T19:52:02.730Z",
+    "category": "cores",
+    "level": "gen-55",
+    "teams": [
+      "azul",
+      "vermelho",
+      "amarelo",
+      "verde"
+    ],
+    "crests": [
+      "roma",
+      "chelsea",
+      "real-madrid",
+      "marseille"
+    ],
+    "theme": "concreto",
+    "seed": 386872,
+    "winner": "vermelho",
+    "arquivo": "videos/20261229-1935-gen-55.mp4"
   }
 ]
