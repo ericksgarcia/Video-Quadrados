@@ -1170,5 +1170,110 @@
     "seed": 386872,
     "winner": "vermelho",
     "arquivo": "videos/20261229-1935-gen-55.mp4"
+  },
+  {
+    "data": "2026-12-29T20:11:16.000Z",
+    "category": "cores",
+    "level": "gen-38",
+    "teams": [
+      "verde",
+      "amarelo",
+      "vermelho",
+      "azul"
+    ],
+    "crests": [
+      "psg",
+      "dortmund",
+      "bayern",
+      "napoli"
+    ],
+    "theme": "concreto",
+    "seed": 204408,
+    "winner": "vermelho",
+    "arquivo": "videos/20261229-1952-gen-38.mp4"
+  },
+  {
+    "data": "2026-12-29T20:27:12.707Z",
+    "category": "cores",
+    "level": "martelo",
+    "teams": [
+      "vermelho",
+      "azul",
+      "verde",
+      "amarelo"
+    ],
+    "crests": [
+      "man-city",
+      "lyon",
+      "atletico-madrid",
+      "juventus"
+    ],
+    "theme": "concreto",
+    "seed": 111574,
+    "winner": "azul",
+    "arquivo": "videos/20261229-2011-martelo.mp4"
+  },
+  {
+    "data": "2026-12-29T20:43:07.797Z",
+    "category": "cores",
+    "level": "gen-56",
+    "teams": [
+      "amarelo",
+      "vermelho",
+      "verde",
+      "azul"
+    ],
+    "crests": [
+      "marseille",
+      "liverpool",
+      "tottenham",
+      "real-madrid"
+    ],
+    "theme": "concreto",
+    "seed": 488178,
+    "winner": "vermelho",
+    "arquivo": "videos/20261229-2027-gen-56.mp4"
+  },
+  {
+    "data": "2026-12-29T20:58:16.476Z",
+    "category": "cores",
+    "level": "bigorna",
+    "teams": [
+      "amarelo",
+      "vermelho",
+      "azul",
+      "verde"
+    ],
+    "crests": [
+      "psg",
+      "milan",
+      "dortmund",
+      "napoli"
+    ],
+    "theme": "concreto",
+    "seed": 57242,
+    "winner": "verde",
+    "arquivo": "videos/20261229-2043-bigorna.mp4"
+  },
+  {
+    "data": "2026-12-29T21:15:36.684Z",
+    "category": "cores",
+    "level": "gen-27",
+    "teams": [
+      "amarelo",
+      "verde",
+      "azul",
+      "vermelho"
+    ],
+    "crests": [
+      "inter",
+      "bayern",
+      "juventus",
+      "man-city"
+    ],
+    "theme": "concreto",
+    "seed": 129358,
+    "winner": "vermelho",
+    "arquivo": "videos/20261229-2058-gen-27.mp4"
   }
 ]
