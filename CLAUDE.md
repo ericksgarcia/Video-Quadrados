@@ -595,8 +595,9 @@ Fases geradas e salvas (uma linha por fase, escrita pelo gerador):
 Brasília, 10 agendados no Buffer e o resto pronto na **reserva** (vídeo em `pendentes/` no R2 + legenda em `reserva.json`, no git).
 - **AUTOMÁTICO (pedido do dono em 29/12/2026: "enviados ao buffer automaticamente sem precisar te pedir")**: uma tarefa agendada ("Repor fila do Instagram", todo dia
   21:21 de Brasília) abre uma sessão nova, roda `python3 publicar.py --rotina` na branch `claude/happy-volta-wrdwdm` (completa a fila até 10 com a reserva, avisa de erros e de
-  reserva acabando) e dá commit/push de `publicados.json` e `reserva.json`. Por isso: **commit e push da reserva logo depois de cada `--guarda`** e `git pull` antes de mexer na fila.
-  A rotina pergunta ao Buffer o que já existe lá, então não duplica post. Ela não faz vídeo novo nem reenvia post com erro.
+  reserva acabando). Ela lê o GitHub mas NÃO grava (sem push): quem manda é o Buffer, a rotina pergunta lá o que já existe e não duplica post. Por isso: **commit e push da
+  reserva logo depois de cada `--guarda`** e, antes de mexer na fila em qualquer sessão, rode `python3 publicar.py --rotina` (acerta `publicados.json`/`reserva.json`) e dê commit.
+  Ela não faz vídeo novo nem reenvia post com erro.
 - Clubes equilibrados: o `novo` escolhe os escudos menos vistos nos últimos 40 vídeos (`escudosEquilibrados`).
 - Guardar um vídeo sem postar: `python3 publicar.py --guarda videos/X.mp4`.
 - Fila com menos de 10: `python3 publicar.py --completa` (puxa da reserva até 10, preenchendo os horários vazios). Faça isso ANTES de gerar vídeo novo e depois commit de

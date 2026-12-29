@@ -580,12 +580,24 @@ def cmd_rotina():
     for p in posts:
         if p['status'] == 'error' and p.get('dueAt') and dt(p['dueAt']) > limite:
             print(f'ATENÇÃO: post com ERRO {p["id"]} ({br(dt(p["dueAt"]))}): {(p.get("error") or {}).get("message")}')
-    fontes = ' '.join(a.get('source') or '' for p in posts for a in p.get('assets') or [])
-    textos = {p['text'].strip() for p in posts}
-    res = le_reserva()
-    livres = [x for x in res if x['slug'] + '.mp4' not in fontes and x['legenda'].strip() not in textos]
+    # já virou post? (agendado: pelo link do vídeo; publicado: o Instagram troca o link, então vale a legenda, que é única)
+    def no_buffer(x):
+        return next((p for p in posts if p['text'].strip() == x['legenda'].strip()
+                     or any('/' + x['slug'] + '.mp4' in (a.get('source') or '') for a in p.get('assets') or [])), None)
+    res, livres, reg = le_reserva(), [], le_registro()
+    for x in res:
+        p = no_buffer(x)
+        if p:  # acerta o registro local (a tarefa agendada não consegue gravar no GitHub)
+            if not any(r.get('post_id') == p['id'] for r in reg):
+                reg.append({'slug': x['slug'], 'rede': REDE_FILA, 'post_id': p['id'], 'canal': CANAIS[REDE_FILA][1], 'agendado': p.get('dueAt'),
+                            'link': x['link'], 'chave_r2': x['chave_r2'], 'capa_ms': x['capa_ms'], 'status': p['status']})
+        elif not any(o['key'] == x['chave_r2'] for o in r2_lista(x['chave_r2'])):
+            print(f'ATENÇÃO: o vídeo {x["slug"]} da reserva não está mais no R2; pulado.')
+        else:
+            livres.append(x)
     if len(livres) != len(res):
-        print(f'{len(res) - len(livres)} vídeo(s) da reserva já estavam no Buffer: retirados da reserva.')
+        print(f'{len(res) - len(livres)} vídeo(s) da reserva já usados ou sem arquivo: retirados.')
+        grava_registro(reg)
         RESERVA.write_text(json.dumps(livres, ensure_ascii=False, indent=2) + '\n')
     if livres:
         cmd_completa()
