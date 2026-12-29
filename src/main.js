@@ -4,6 +4,7 @@ import { TEAMS, CATEGORIES, CATEGORY_DEFAULTS, PRESETS, teamsIn, resolveTeams, l
 import { Renderer, THEMES } from './render.js';
 import { planeja } from './diretor.js';
 import { Renderer3D } from './render3d.js';
+const visualDe = async (v) => (v === 'flat' ? Renderer : v === '3d' ? Renderer3D : (await import('./arena.js')).RendererArena); // padrão: estádio (WebGL)
 import { AudioEngine, Music, musicStyle, renderOffline } from './audio.js';
 import { seedFrom, makeRng } from './rng.js';
 
@@ -71,10 +72,10 @@ if (RENDER_MODE) {
       await loadTeamImages(made.teams);
       await attachCrests(made.teams, cfg.crests);
       try { await document.fonts.ready; } catch { /* ok */ }
-      const renderer = new (cfg.visual === 'flat' ? Renderer : Renderer3D)(canvas, { title: cfg.title, subtitle: cfg.subtitle, handle: cfg.handle, theme: cfg.theme, cta: cfg.cta, efeitos: cfg.efeitos });
+      const renderer = new (await visualDe(cfg.visual))(canvas, { title: cfg.title, subtitle: cfg.subtitle, handle: cfg.handle, theme: cfg.theme, cta: cfg.cta, efeitos: cfg.efeitos });
       renderer.attach(made.game);
       made.game.onEvent = (n, p) => renderer.onEvent(n, p);
-      cur = { ...made, renderer, cfg, n: 0, plan: planeja(makeGame(cfg).game, { fps: cfg.fps || 60, camera: cfg.visual !== 'flat' && cfg.camera !== false }) };
+      cur = { ...made, renderer, cfg, n: 0, plan: planeja(makeGame(cfg).game, { fps: cfg.fps || 60, camera: cfg.visual !== 'flat' && cfg.camera !== false, solta: !['flat', '3d'].includes(cfg.visual) }) };
       return { seed: cfg.seed, level: made.level.id, teams: made.teams.map((t) => t.id) };
     },
     // Um quadro do vídeo. O diretor diz a que instante da corrida ele corresponde (câmera lenta) e onde está a câmera; entre dois
@@ -89,6 +90,7 @@ if (RENDER_MODE) {
       const k = 1 - (game.t - f.t) / DT, real = game.racers.map((r) => [r.x, r.y]);
       if (cur.prev && k < 1) game.racers.forEach((r, i) => { const [px, py] = cur.prev[i]; if (Math.hypot(r.x - px, r.y - py) < 30) { r.x = px + (r.x - px) * k; r.y = py + (r.y - py) * k; } });
       renderer.shot = f;
+      renderer.semTela = mode === 'warm'; // aquecimento: atualiza os efeitos sem gastar tempo desenhando (visual estádio)
       if (mode === 'skip') renderer.skip(dt); else renderer.draw(dt);
       game.racers.forEach((r, i) => { [r.x, r.y] = real[i]; });
       return mode === 'grab' ? canvas.toDataURL('image/jpeg', 0.95) : null;
@@ -97,7 +99,7 @@ if (RENDER_MODE) {
     seek(from) { const F = cur.plan.frames, t0 = F[Math.min(from, F.length - 1)].t - 2.9; while (cur.n < from) this.frame(F[cur.n].t < t0 ? 'skip' : 'warm'); },
     info() { return { frames: cur.plan.frames.length, stats: cur.plan.stats, planos: cur.plan.planos }; },
     async audio() {
-      const wav = await renderOffline(cur.plan.events, cur.plan.duration, { music: cur.cfg.music, seed: cur.cfg.seed });
+      const wav = await renderOffline(cur.plan.events, cur.plan.duration, { music: cur.cfg.music, seed: cur.cfg.seed, estadio: !['flat', '3d'].includes(cur.cfg.visual) });
       let bin = '';
       for (let i = 0; i < wav.length; i += 0x8000) bin += String.fromCharCode.apply(null, wav.subarray(i, i + 0x8000));
       return btoa(bin);

@@ -665,7 +665,25 @@ Opções: `--capa-s 1.2`, `--quando 2026-11-07T11:50` (Brasília), `--agora`. Co
   surpresa (Cheung 2019). Vídeo NÃO hipnotiza de verdade: não prometer isso na legenda.
 - **Segurança (obrigatório)**: `python3 tools/hipno/flash.py video.mp4` = nunca mais de 3 flashes/s em 25% da tela (regra WCAG, epilepsia fotossensível).
 
-## Visual 3D (PADRÃO desde 27/12/2026, pedido do dono: "melhore muito a qualidade visual, efeitos, detalhes... outro nível")
+## Visual ESTÁDIO (29/12/2026, pedido do dono: "outro nível de vídeo") — PILOTO, AGUARDANDO APROVAÇÃO
+
+**Situação**: o dono mandou excluir os vídeos antigos prontos (20 da reserva) e agendados (4) e pediu UM piloto para aprovar. Fila do
+Buffer e `reserva.json` estão VAZIAS de propósito. **Não produzir em série, agendar nem postar nada até ele aprovar o piloto**
+(`videos/piloto-estadio.mp4`: `gen-32`, seed 2, Real Madrid/Barcelona/Man. City/PSG). Quando aprovar, apague este parágrafo.
+
+- `src/arena.js` (`RendererArena`), 3D de verdade com three.js (`vendor/three.min.js`, tudo num arquivo; sem internet no render). É o padrão
+  do `render.mjs`/`novo`; os antigos continuam em `--visual 3d` (maquete) e `--visual flat`. Física, regras, diretor e fases não mudaram.
+- Cenário: gramado listrado, paredes com fita de LED na cor do líder, taça de ouro na chegada (o vencedor a ergue), arquibancadas com a
+  torcida e as bandeiras dos 4 clubes; a torcida de quem assume a ponta pula mais. Cada quadrado é um dado com o escudo em todas as faces,
+  inclina no movimento e deixa **tinta do clube no gramado**. Tijolo de cor traz o escudo do dono. Massa = triturador de aço com dentes e
+  frente em brasa. Eliminado estilhaça. Cadeado na saída, chave no dono, coroa no líder (atrás do escudo, para não tapar).
+- Câmera em perspectiva: `fitCamera` põe o mapa inteiro na área segura; nos closes ela inclina e gira um pouco. `solta: true` no diretor.
+- Pós-produção em `postInit`: brilho (bloom), cor de cinema, vinheta, holofote na câmera lenta. Escudos não podem estourar para o branco.
+- Som de estádio (`torcida` em `src/audio.js`): murmúrio, grito nas viradas/fuga, "ooh" nas facadas, explosão na chegada, apito no início.
+- Render ~15 min por vídeo nesta máquina (sem placa de vídeo; ~0,23 s por quadro com 4 janelas). Quadros de aquecimento não são desenhados
+  (`semTela`); a tinta é pintada também nos quadros pulados (`skip`), senão aparece emenda.
+
+## Visual 3D (maquete, `--visual 3d`; foi o padrão de 27 a 29/12/2026, pedido do dono: "melhore muito a qualidade visual, efeitos, detalhes... outro nível")
 
 - `src/render3d.js` (`Renderer3D`, herda de `Renderer`): a corrida vira uma maquete. Paredes, tijolos, massa, pistões e quadrados são blocos
   com altura (`HB`), luz de cima à esquerda, sombra e textura. **O topo de cada bloco fica exatamente onde a física diz**; a face da frente

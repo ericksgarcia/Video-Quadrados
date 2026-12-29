@@ -9,7 +9,7 @@ const smooth = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 // peso 0..1 de um plano no instante t: sobe em 'in' s, segura, desce em 'out' s
 const peso = (s, t) => (t < s.a ? smooth((t - (s.a - s.in)) / s.in) : t > s.b ? 1 - smooth((t - s.b) / s.out) : 1);
 
-export function planeja(game, { fps = 60, camera = true } = {}) {
+export function planeja(game, { fps = 60, camera = true, solta = false } = {}) {
   // ---- 1ª passada: grava a corrida
   const pos = [];
   while (!game.done && game.t < 240) { game.step(DT); pos.push(game.racers.map((r) => [r.x, r.y])); }
@@ -29,7 +29,7 @@ export function planeja(game, { fps = 60, camera = true } = {}) {
     // abertura: fechado nos quadrados, abre até mostrar o mapa inteiro (antes de 1,2s = capa do post)
     const vz = Math.min(921 / (X1 - X0), 1340 / (Y1 - Y0)), xs = pos[0].map((p) => p[0]), ys = pos[0].map((p) => p[1]); // px de tela por px do mapa
     const zAb = clamp(Math.min(400 / ((Math.max(...xs) - Math.min(...xs)) / 2 + 45), 520 / ((Math.max(...ys) - Math.min(...ys)) / 2 + 45)) / vz, 1.05, 1.8); // cabem os 4
-    planos.push({ nome: 'abertura', a: 0, b: 0.12, in: 0.01, out: 0.75, z: zAb, v: 1, p: 1, livre: true, foco: () => [(Math.max(...xs) + Math.min(...xs)) / 2, (Math.max(...ys) + Math.min(...ys)) / 2] });
+    planos.push({ nome: 'abertura', a: 0, b: 0.12, in: 0.01, out: 0.75, z: zAb, v: 1, p: 1, livre: true, foco: () => [(Math.max(...xs) + Math.min(...xs)) / 2 + (solta ? 25 : 0), (Math.max(...ys) + Math.min(...ys)) / 2 + (solta ? Math.sign(CY - Math.min(...ys)) * 190 : 0)] }); // no estádio, puxa para dentro do mapa
     // saída aberta: o tijolo de cor quebrado que está mais perto de quem escapou, na hora em que ele passou
     const esc = ev.find((e) => e.name === 'escape' && e.p.prisao);
     const longe = (e) => Math.min(...e.p.cells.map(([c, r]) => Math.hypot((c + 0.5) * TILE - esc.p.x, (r + 0.5) * TILE - esc.p.y)));
@@ -56,7 +56,7 @@ export function planeja(game, { fps = 60, camera = true } = {}) {
       // reta final: aproxima de leve, entre o líder e a chegada
       planos.push({ nome: 'reta', a: Math.max(0, fT - 3.2), b: fim, in: 1.4, out: 1, z: 1.22, v: 1, p: 0, foco: (t) => { const q = at(win.p.i, t); return [(q[0] + win.p.x) / 2, (q[1] + win.p.y) / 2]; } });
       // foto da chegada
-      planos.push({ nome: 'chegada', a: fT - 0.42, b: fT + 0.1, in: 0.5, out: 0.9, z: 2.1, v: 0.26, p: 5, foco: (t) => at(win.p.i, Math.min(t, fT)) });
+      planos.push({ nome: 'chegada', a: fT - 0.42, b: fT + 0.1, in: 0.5, out: 0.9, z: solta ? 2.35 : 2.1, v: 0.26, p: 5, foco: (t) => at(win.p.i, Math.min(t, fT)) });
       tremor.push([fT, 12]);
     }
   }
@@ -75,7 +75,7 @@ export function planeja(game, { fps = 60, camera = true } = {}) {
     }
     // não mostra vazio demais fora do mapa
     const hw = (X1 - X0) / 2 / zz, hh = (Y1 - Y0) / 2 / zz, F = 0.72;
-    const solto = planos.some((s) => s.livre && peso(s, t) > 0);
+    const solto = solta || planos.some((s) => s.livre && peso(s, t) > 0); // 'solta': no estádio há torcida fora do mapa, pode centralizar
     if (!solto) X = clamp(X, Math.min(CX, X0 + hw * F), Math.max(CX, X1 - hw * F));
     if (!solto) Y = clamp(Y, Math.min(CY, Y0 + hh * F), Math.max(CY, Y1 - hh * F));
     if (z == null) { z = zz; x = X; y = Y; }

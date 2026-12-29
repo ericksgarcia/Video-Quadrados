@@ -20,7 +20,7 @@
 //   --batch <n>          gera n vídeos com seeds diferentes de uma vez
 //   --forcar             aceita corrida com menos de 4 trocas de líder no final (a regra do dono recusa)
 //   --no-camera          sem zoom nem câmera lenta nos momentos-chave (padrão: ligados no visual 3d)
-//   --visual 3d|flat     3d (padrão): blocos com altura, luz e sombra | flat: o visual chapado antigo
+//   --visual estadio|3d|flat   estadio (padrão): 3D de verdade num estádio | 3d: maquete | flat: o visual chapado antigo
 //   --efeitos / --sem-efeitos (só no flat)   liga/desliga os efeitos visuais discretos (padrão: ligados só nas fases do gerador)
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -65,7 +65,7 @@ const server = await startServer(0);
 const port = server.address().port;
 const browsers = [];
 async function openPage() {
-  const b = await playwright.chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const b = await playwright.chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   browsers.push(b);
   const page = await b.newPage({ viewport: { width: 1080, height: 1920 } });
   page.on('pageerror', (e) => console.error('Erro na página:', e.message));
@@ -139,7 +139,7 @@ const base = {
   music: args.music !== false,
   floodKills: !!args.kill,
   fps, camera: args.camera, // --no-camera desliga zoom e câmera lenta
-  visual: args.visual, // '3d' (padrão) ou 'flat' (o visual chapado antigo)
+  visual: args.visual, // 'estadio' (padrão), '3d' (maquete) ou 'flat' (chapado antigo)
   efeitos: args.efeitos ? true : args['sem-efeitos'] ? false : undefined, // padrão: os da fase (as do gerador vêm com efeitos)
   crests: args.crests ? String(args.crests).split(',') : undefined,
   title: args.crests ? (args.title ?? 'QUAL ESCUDO VENCE?') : (args.title ?? (category ? CATEGORY_DEFAULTS[category].title : undefined)),

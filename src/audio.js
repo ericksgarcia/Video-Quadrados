@@ -465,11 +465,45 @@ export class Music {
 // Gera o áudio completo do vídeo a partir da lista de eventos da simulação.
 // Os sons são agendados aos poucos (ctx.suspend): com todos os nós criados de uma vez, o render levava minutos,
 // porque o Web Audio processa cada nó em todos os blocos, mesmo calado.
-export async function renderOffline(events, duration, { music = true, sampleRate = 48000, seed = 1 } = {}) {
+// Torcida do estádio (sintetizada): um coro de 70 vozes + sopro de multidão em loop, que cresce nos momentos da corrida; e o apito inicial.
+function torcida(e, events, duration, seed) {
+  const c = e.ctx, sr = c.sampleRate, N = Math.floor(sr * 7), buf = c.createBuffer(2, N, sr), rnd = makeRng(seed * 31 + 5), F = Math.floor(sr * 0.6);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch), L = N + F, x = new Float32Array(L);
+    for (let v = 0; v < 35; v++) { // cada voz: dente de serra com vibrato, entrando e saindo
+      const f = 120 * Math.pow(2, rnd() * 1.7), vib = 4 + rnd() * 3, a = rnd() * 6.28, b = rnd() * 6.28, w = 0.15 + rnd() * 0.5, de = 0.02 + rnd() * 0.02; let ph = rnd();
+      for (let i = 0; i < L; i++) { const t = i / sr; ph += (f * (1 + de * Math.sin(vib * 6.28 * t + a) + 0.03 * Math.sin(w * 6.28 * t))) / sr; ph -= Math.floor(ph); const m = 0.5 + 0.5 * Math.sin(w * 6.28 * t + b); x[i] += (ph * 2 - 1) * m * m * 0.05; }
+    }
+    let p = 0; for (let i = 0; i < L; i++) { p += 0.35 * ((rnd() * 2 - 1) - p); x[i] += p * 0.5; }
+    for (let i = 0; i < N; i++) { const k = i < F ? i / F : 1; d[i] = x[i] * Math.sqrt(k) + (i < F ? x[N + i] * Math.sqrt(1 - k) : 0); } // emenda do loop
+  }
+  const bus = c.createGain(); bus.gain.value = 0.42; bus.connect(e.comp); bus.connect(e.revSend);
+  const camada = (rate, fs, pts) => { // pts: [t, ganho] com rampas
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate; g.gain.setValueAtTime(pts[0][1], 0); for (const [t, v] of pts.slice(1)) g.gain.linearRampToValueAtTime(v, Math.max(0.001, t));
+    for (const [f, Q, a] of fs) { const b = c.createBiquadFilter(), h = c.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = Q; h.gain.value = a; s.connect(b); b.connect(h); h.connect(g); }
+    g.connect(bus); s.start(0, rate * 1.3); s.stop(duration);
+  };
+  const FMT = [[620, 1.4, 1], [1150, 1.8, 0.8], [2500, 1.2, 0.35]], GRITO = [[850, 1.3, 1], [1350, 1.5, 1], [2900, 1, 0.5]], OOH = [[380, 2, 1.2], [780, 2.5, 0.8], [2200, 1.5, 0.12]];
+  camada(1, FMT, [[0, 0.16], [duration, 0.2]]); // murmúrio constante
+  const onda = (nome, forca, sobe, segura, desce) => { // envelope que nunca sobrepõe: pega o maior
+    const P = []; const evs = events.filter((v) => nome[v.name]); const passo = 0.1;
+    for (let t = 0; t <= duration; t += passo) { let m = 0; for (const v of evs) { const u = t - v.t, k = nome[v.name] * forca; if (u < 0 || u > sobe + segura + desce) continue; m = Math.max(m, k * (u < sobe ? u / sobe : u < sobe + segura ? 1 : (1 - (u - sobe - segura) / desce) ** 2)); } P.push([t, m]); }
+    return P;
+  };
+  camada(1.12, GRITO, onda({ lead: 0.55, escape: 0.9, pickup: 0.35, finish: 0 }, 0.75, 0.2, 0.5, 1.9));
+  camada(0.86, OOH, onda({ stab: 1, eliminate: 0.8 }, 0.9, 0.12, 0.45, 1.2));
+  camada(1.2, GRITO, onda({ finish: 1 }, 1.9, 0.12, 2, 1));
+  const g = c.createGain(); g.gain.value = 0; g.connect(e.sfx); // apito do juiz
+  for (const [t, d] of [[0.04, 0.12], [0.22, 0.34]]) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.09, t + 0.015); g.gain.setValueAtTime(0.09, t + d); g.gain.linearRampToValueAtTime(0, t + d + 0.04); }
+  for (const f of [2870, 3120]) { const o = c.createOscillator(), l = c.createOscillator(), lg = c.createGain(); o.frequency.value = f; l.frequency.value = 38; lg.gain.value = 90; l.connect(lg); lg.connect(o.frequency); o.connect(g); o.start(0); l.start(0); o.stop(0.7); l.stop(0.7); }
+}
+
+export async function renderOffline(events, duration, { music = true, sampleRate = 48000, seed = 1, estadio = false } = {}) {
   const ctx = new OfflineAudioContext(2, Math.ceil(duration * sampleRate), sampleRate);
   const e = new AudioEngine(ctx, { music });
   const style = musicStyle(seed);
   e.transpose = style.tom;
+  if (estadio) { torcida(e, events, duration, seed); e.master.gain.value = 0.72; } // a torcida soma volume: volta para ~-14 LUFS
   const levels = events.filter((ev) => ev.name === 'intensity').map((ev) => [ev.t, ev.p.level]);
   const intensityAt = (t) => { let l = 0; for (const [tt, v] of levels) { if (tt <= t) l = v; else break; } return l; };
   const on = events.find((ev) => ev.name === 'music' && ev.p.on), off = events.find((ev) => ev.name === 'music' && !ev.p.on);
