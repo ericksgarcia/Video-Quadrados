@@ -99,7 +99,7 @@ async function renderOne(cfg, out) {
       if (to <= from) return null;
       await page.evaluate(([c, n]) => window.__studio.setup(c).then(() => window.__studio.seek(n)), [cfg, from]);
       const enc = ffmpeg(['-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-', ...COR,
-        '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-maxrate', '12M', '-bufsize', '24M', '-r', String(fps), file]);
+        '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-maxrate', '8500k', '-bufsize', '17M', '-r', String(fps), file]);
       const fim = waitExit(enc);
       fim.catch(() => {}); enc.stdin.on('error', () => {}); // o erro do ffmpeg aparece no await abaixo
       for (let n = from; n < to; n++) {

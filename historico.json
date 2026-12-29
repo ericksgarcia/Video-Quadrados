@@ -729,5 +729,26 @@
     "seed": 554547,
     "winner": "amarelo",
     "arquivo": "videos/20261227-1830-escada.mp4"
+  },
+  {
+    "data": "2026-12-29T11:19:00.000Z",
+    "category": "cores",
+    "level": "gen-32",
+    "teams": [
+      "vermelho",
+      "azul",
+      "amarelo",
+      "verde"
+    ],
+    "crests": [
+      "real-madrid",
+      "barcelona",
+      "man-city",
+      "psg"
+    ],
+    "theme": "concreto",
+    "seed": 2,
+    "winner": "amarelo",
+    "arquivo": "videos/piloto-estadio.mp4"
   }
 ]

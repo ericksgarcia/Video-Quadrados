@@ -665,11 +665,10 @@ Opções: `--capa-s 1.2`, `--quando 2026-11-07T11:50` (Brasília), `--agora`. Co
   surpresa (Cheung 2019). Vídeo NÃO hipnotiza de verdade: não prometer isso na legenda.
 - **Segurança (obrigatório)**: `python3 tools/hipno/flash.py video.mp4` = nunca mais de 3 flashes/s em 25% da tela (regra WCAG, epilepsia fotossensível).
 
-## Visual ESTÁDIO (29/12/2026, pedido do dono: "outro nível de vídeo") — PILOTO, AGUARDANDO APROVAÇÃO
+## Visual ESTÁDIO (29/12/2026, pedido do dono: "outro nível de vídeo")
 
-**Situação**: o dono mandou excluir os vídeos antigos prontos (20 da reserva) e agendados (4) e pediu UM piloto para aprovar. Fila do
-Buffer e `reserva.json` estão VAZIAS de propósito. **Não produzir em série, agendar nem postar nada até ele aprovar o piloto**
-(`videos/piloto-estadio.mp4`: `gen-32`, seed 2, Real Madrid/Barcelona/Man. City/PSG). Quando aprovar, apague este parágrafo.
+**Aprovado pelo dono em 29/12/2026** ("Aprovar e fazer 10"): vídeos em série, com agendamento normal. Arquivo limitado a 8,5 Mbps (até ~100 MB).
+Piloto: `gen-32`, seed 2.
 
 - `src/arena.js` (`RendererArena`), 3D de verdade com three.js (`vendor/three.min.js`, tudo num arquivo; sem internet no render). É o padrão
   do `render.mjs`/`novo`; os antigos continuam em `--visual 3d` (maquete) e `--visual flat`. Física, regras, diretor e fases não mudaram.
