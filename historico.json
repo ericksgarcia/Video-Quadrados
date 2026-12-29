@@ -750,5 +750,110 @@
     "seed": 2,
     "winner": "amarelo",
     "arquivo": "videos/piloto-estadio.mp4"
+  },
+  {
+    "data": "2026-12-29T12:05:49.517Z",
+    "category": "cores",
+    "level": "pente",
+    "teams": [
+      "verde",
+      "azul",
+      "vermelho",
+      "amarelo"
+    ],
+    "crests": [
+      "bayern",
+      "napoli",
+      "juventus",
+      "real-madrid"
+    ],
+    "theme": "concreto",
+    "seed": 258091,
+    "winner": "amarelo",
+    "arquivo": "videos/20261229-1152-pente.mp4"
+  },
+  {
+    "data": "2026-12-29T12:17:27.175Z",
+    "category": "cores",
+    "level": "teto",
+    "teams": [
+      "vermelho",
+      "verde",
+      "amarelo",
+      "azul"
+    ],
+    "crests": [
+      "barcelona",
+      "marseille",
+      "juventus",
+      "real-madrid"
+    ],
+    "theme": "concreto",
+    "seed": 216321,
+    "winner": "azul",
+    "arquivo": "videos/20261229-1205-teto.mp4"
+  },
+  {
+    "data": "2026-12-29T12:31:43.331Z",
+    "category": "cores",
+    "level": "gen-41",
+    "teams": [
+      "vermelho",
+      "azul",
+      "verde",
+      "amarelo"
+    ],
+    "crests": [
+      "juventus",
+      "real-madrid",
+      "lyon",
+      "liverpool"
+    ],
+    "theme": "concreto",
+    "seed": 160913,
+    "winner": "verde",
+    "arquivo": "videos/20261229-1217-gen-41.mp4"
+  },
+  {
+    "data": "2026-12-29T12:48:33.513Z",
+    "category": "cores",
+    "level": "xadrez",
+    "teams": [
+      "amarelo",
+      "azul",
+      "verde",
+      "vermelho"
+    ],
+    "crests": [
+      "juventus",
+      "milan",
+      "lyon",
+      "dortmund"
+    ],
+    "theme": "concreto",
+    "seed": 566107,
+    "winner": "azul",
+    "arquivo": "videos/20261229-1231-xadrez.mp4"
+  },
+  {
+    "data": "2026-12-29T13:05:35.775Z",
+    "category": "cores",
+    "level": "bolsao",
+    "teams": [
+      "vermelho",
+      "amarelo",
+      "verde",
+      "azul"
+    ],
+    "crests": [
+      "inter",
+      "atletico-madrid",
+      "dortmund",
+      "juventus"
+    ],
+    "theme": "concreto",
+    "seed": 623296,
+    "winner": "amarelo",
+    "arquivo": "videos/20261229-1248-bolsao.mp4"
   }
 ]

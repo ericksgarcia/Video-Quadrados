@@ -62,6 +62,7 @@ export function planeja(game, { fps = 60, camera = true, solta = false } = {}) {
   }
   // planos próximos: em vez de abrir e fechar o zoom várias vezes (cansa e cintila), a câmera segue perto e desliza de um para o outro
   if (solta) {
+    for (const p of planos) if (['saida', 'item', 'virada'].includes(p.nome)) { p.in *= 1.5; p.out *= 2; p.z = 1 + (p.z - 1) * (p.nome === 'item' ? 0.5 : p.nome === 'saida' ? 0.8 : 1); } // câmera sem pressa: correr sobre as faixas do gramado cintilava (tools/hipno/flash.py)
     const L = planos.filter((s) => s.nome !== 'abertura' && s.nome !== 'reta').sort((m, n) => m.a - n.a);
     for (let i = 1; i < L.length; i++) {
       const m = L[i - 1], n = L[i], vao = n.a - m.b; if (vao <= 0.2 || vao > 3.2) continue;
@@ -87,7 +88,7 @@ export function planeja(game, { fps = 60, camera = true, solta = false } = {}) {
     if (!solto) X = clamp(X, Math.min(CX, X0 + hw * F), Math.max(CX, X1 - hw * F));
     if (!solto) Y = clamp(Y, Math.min(CY, Y0 + hh * F), Math.max(CY, Y1 - hh * F));
     if (z == null) { z = zz; x = X; y = Y; }
-    const k = 1 - Math.exp(-(solta ? 6.5 : 11) / fps); z += (zz - z) * k; x += (X - x) * k; y += (Y - y) * k;
+    const k = 1 - Math.exp(-(solta ? 5 : 11) / fps); z += (zz - z) * k; x += (X - x) * k; y += (Y - y) * k;
     if (Math.abs(z - 1) < 0.002) { z = 1; x = CX; y = CY; }
     // impacto na tela: vibração curtinha, no tempo do vídeo
     let sx = 0, sy = 0;

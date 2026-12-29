@@ -679,6 +679,8 @@ Piloto: `gen-32`, seed 2.
 - Câmera em perspectiva: `fitCamera` põe o mapa inteiro na área segura; nos closes ela inclina e gira um pouco. `solta: true` no diretor.
 - Planos próximos são emendados (`ponte` no diretor) para a câmera não abrir e fechar várias vezes; a torcida é escura de propósito. Rode sempre
   `python3 tools/hipno/flash.py video.mp4` (limite 25%): a 1ª versão do piloto dava 58% só pela câmera passando sobre a torcida clara.
+- Câmera calma no estádio (`solta`): fuga, item e virada entram e saem devagar; o zoom do item é só metade (correr sobre a tinta do gramado cintilava). TODO vídeo passa
+  por `flash.py` antes de agendar; se passar de 25%, não agende: renderize de novo com a câmera mais lenta.
 - Pós-produção em `postInit`: brilho (bloom), cor de cinema, vinheta, holofote na câmera lenta. Escudos não podem estourar para o branco.
 - Som de estádio (`torcida` em `src/audio.js`): murmúrio, grito nas viradas/fuga, "ooh" nas facadas, explosão na chegada, apito no início.
 - Render ~15 min por vídeo nesta máquina (sem placa de vídeo; ~0,23 s por quadro com 4 janelas). Quadros de aquecimento não são desenhados
