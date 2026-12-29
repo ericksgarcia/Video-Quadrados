@@ -57,11 +57,13 @@ const descartadas = fora.size;
 const menosUsada = (todas) => { const ids = todas.filter((i) => !fora.has(i)); const min = Math.min(...ids.map((i) => usos[i] || 0)); return pick(ids.filter((i) => (usos[i] || 0) === min)); };
 
 // clubes equilibrados: entre 60 sorteios válidos fica o que usa os clubes menos vistos nos últimos 40 vídeos (sem isso, Juventus e Real saíam em quase todos)
+// peso: cada aparição nos últimos 40 vídeos conta; nos 3 últimos conta muito mais (o mesmo clube não aparece em vídeos seguidos)
 const vistos = {};
-for (const h of hist.slice(-40)) for (const id of h.crests || []) vistos[id] = (vistos[id] || 0) + 1;
+hist.slice(-40).reverse().forEach((h, i) => { for (const id of h.crests || []) vistos[id] = (vistos[id] || 0) + (i < 3 ? 14 - i * 4 : i < 12 ? 2 : 0.5); });
 function escudosEquilibrados(n) {
   const nota = (ids) => ids.reduce((s, id) => s + (vistos[id] || 0) ** 2, 0) + rand(20);
-  return Array.from({ length: 60 }, () => pickCrests(CRESTLIB, n, () => rand(1e9) / 1e9).map((c) => c.id)).sort((a, b) => nota(a) - nota(b))[0];
+  return Array.from({ length: 1500 }, () => { const ids = pickCrests(CRESTLIB, n, () => rand(1e9) / 1e9).map((c) => c.id); return { ids, n: nota(ids) }; })
+    .reduce((a, b) => (b.n < a.n ? b : a)).ids;
 }
 
 function sortear() {

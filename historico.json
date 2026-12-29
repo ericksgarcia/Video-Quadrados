@@ -960,5 +960,110 @@
     "seed": 318327,
     "winner": "azul",
     "arquivo": "videos/20261229-1417-gen-30.mp4"
+  },
+  {
+    "data": "2026-12-29T17:23:47.282Z",
+    "category": "cores",
+    "level": "gen-39",
+    "teams": [
+      "amarelo",
+      "vermelho",
+      "azul",
+      "verde"
+    ],
+    "crests": [
+      "napoli",
+      "milan",
+      "tottenham",
+      "dortmund"
+    ],
+    "theme": "concreto",
+    "seed": 196756,
+    "winner": "azul",
+    "arquivo": "videos/20261229-1706-gen-39.mp4"
+  },
+  {
+    "data": "2026-12-29T17:39:29.292Z",
+    "category": "cores",
+    "level": "gen-4",
+    "teams": [
+      "amarelo",
+      "vermelho",
+      "verde",
+      "azul"
+    ],
+    "crests": [
+      "napoli",
+      "liverpool",
+      "tottenham",
+      "dortmund"
+    ],
+    "theme": "concreto",
+    "seed": 199559,
+    "winner": "verde",
+    "arquivo": "videos/20261229-1724-gen-4.mp4"
+  },
+  {
+    "data": "2026-12-29T17:57:34.744Z",
+    "category": "cores",
+    "level": "gen-43",
+    "teams": [
+      "amarelo",
+      "verde",
+      "azul",
+      "vermelho"
+    ],
+    "crests": [
+      "leverkusen",
+      "tottenham",
+      "dortmund",
+      "napoli"
+    ],
+    "theme": "concreto",
+    "seed": 264617,
+    "winner": "verde",
+    "arquivo": "videos/20261229-1739-gen-43.mp4"
+  },
+  {
+    "data": "2026-12-29T18:12:16.626Z",
+    "category": "cores",
+    "level": "gen-28",
+    "teams": [
+      "azul",
+      "verde",
+      "amarelo",
+      "vermelho"
+    ],
+    "crests": [
+      "man-united",
+      "inter",
+      "dortmund",
+      "man-city"
+    ],
+    "theme": "concreto",
+    "seed": 579356,
+    "winner": "amarelo",
+    "arquivo": "videos/20261229-1758-gen-28.mp4"
+  },
+  {
+    "data": "2026-12-29T18:30:11.627Z",
+    "category": "cores",
+    "level": "grade",
+    "teams": [
+      "amarelo",
+      "vermelho",
+      "verde",
+      "azul"
+    ],
+    "crests": [
+      "leverkusen",
+      "chelsea",
+      "marseille",
+      "dortmund"
+    ],
+    "theme": "concreto",
+    "seed": 277000,
+    "winner": "verde",
+    "arquivo": "videos/20261229-1812-grade.mp4"
   }
 ]

@@ -598,7 +598,7 @@ Brasília, 10 agendados no Buffer e o resto pronto na **reserva** (vídeo em `pe
   reserva acabando). Ela lê o GitHub mas NÃO grava (sem push): quem manda é o Buffer, a rotina pergunta lá o que já existe e não duplica post. Por isso: **commit e push da
   reserva logo depois de cada `--guarda`** e, antes de mexer na fila em qualquer sessão, rode `python3 publicar.py --rotina` (acerta `publicados.json`/`reserva.json`) e dê commit.
   Ela não faz vídeo novo nem reenvia post com erro.
-- Clubes equilibrados: o `novo` escolhe os escudos menos vistos nos últimos 40 vídeos (`escudosEquilibrados`).
+- Clubes equilibrados: o `novo` escolhe os escudos menos vistos nos últimos 40 vídeos, com peso extra nos 3 últimos: nenhum clube em vídeos seguidos (`escudosEquilibrados`).
 - Guardar um vídeo sem postar: `python3 publicar.py --guarda videos/X.mp4`.
 - Fila com menos de 10: `python3 publicar.py --completa` (puxa da reserva até 10, preenchendo os horários vazios). Faça isso ANTES de gerar vídeo novo e depois commit de
   `publicados.json` e `reserva.json`. Postar 1 da reserva já: `--completa --agora` (só se o dono pedir).
