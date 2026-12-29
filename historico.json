@@ -1275,5 +1275,110 @@
     "seed": 129358,
     "winner": "vermelho",
     "arquivo": "videos/20261229-2058-gen-27.mp4"
+  },
+  {
+    "data": "2026-12-29T21:34:12.221Z",
+    "category": "cores",
+    "level": "cofre",
+    "teams": [
+      "azul",
+      "verde",
+      "vermelho",
+      "amarelo"
+    ],
+    "crests": [
+      "lyon",
+      "real-madrid",
+      "roma",
+      "marseille"
+    ],
+    "theme": "concreto",
+    "seed": 543631,
+    "winner": "azul",
+    "arquivo": "videos/20261229-2116-cofre.mp4"
+  },
+  {
+    "data": "2026-12-29T21:53:56.588Z",
+    "category": "cores",
+    "level": "gen-31",
+    "teams": [
+      "verde",
+      "azul",
+      "amarelo",
+      "vermelho"
+    ],
+    "crests": [
+      "man-united",
+      "dortmund",
+      "tottenham",
+      "napoli"
+    ],
+    "theme": "concreto",
+    "seed": 9404,
+    "winner": "verde",
+    "arquivo": "videos/20261229-2134-gen-31.mp4"
+  },
+  {
+    "data": "2026-12-29T22:12:56.484Z",
+    "category": "cores",
+    "level": "gen-22",
+    "teams": [
+      "amarelo",
+      "vermelho",
+      "azul",
+      "verde"
+    ],
+    "crests": [
+      "man-city",
+      "juventus",
+      "chelsea",
+      "leverkusen"
+    ],
+    "theme": "concreto",
+    "seed": 465870,
+    "winner": "azul",
+    "arquivo": "videos/20261229-2154-gen-22.mp4"
+  },
+  {
+    "data": "2026-12-29T22:29:03.522Z",
+    "category": "cores",
+    "level": "gen-37",
+    "teams": [
+      "amarelo",
+      "vermelho",
+      "verde",
+      "azul"
+    ],
+    "crests": [
+      "psg",
+      "arsenal",
+      "real-madrid",
+      "marseille"
+    ],
+    "theme": "concreto",
+    "seed": 108262,
+    "winner": "azul",
+    "arquivo": "videos/20261229-2213-gen-37.mp4"
+  },
+  {
+    "data": "2026-12-29T22:48:16.566Z",
+    "category": "cores",
+    "level": "jaula",
+    "teams": [
+      "amarelo",
+      "azul",
+      "vermelho",
+      "verde"
+    ],
+    "crests": [
+      "napoli",
+      "tottenham",
+      "liverpool",
+      "dortmund"
+    ],
+    "theme": "concreto",
+    "seed": 394005,
+    "winner": "verde",
+    "arquivo": "videos/20261229-2229-jaula.mp4"
   }
 ]
